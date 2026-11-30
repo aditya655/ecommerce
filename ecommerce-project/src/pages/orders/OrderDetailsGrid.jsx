@@ -1,7 +1,7 @@
-import axios from "axios";
-import dayjs from "dayjs";
-import { Fragment } from "react";
-import { Link } from "react-router";
+import axios from 'axios';
+import dayjs from 'dayjs';
+import { Fragment } from 'react';
+import { Link } from 'react-router';
 
 export function OrderDetailsGrid({ order, loadCart }) {
   return (

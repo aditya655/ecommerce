@@ -1,4 +1,4 @@
-import "./checkout-header.css";
+import './checkout-header.css';
 
 export function CheckoutHeader({ cart }) {
   let totalQuantity = 0;

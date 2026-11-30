@@ -1,5 +1,5 @@
-import { OrderHeader } from "./OrderHeader";
-import { OrderDetailsGrid } from "./OrderDetailsGrid";
+import { OrderHeader } from './OrderHeader';
+import { OrderDetailsGrid } from './OrderDetailsGrid';
 
 export function OrdersGrid({ orders, loadCart }) {
   return (

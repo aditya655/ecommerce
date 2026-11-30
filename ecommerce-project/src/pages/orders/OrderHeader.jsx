@@ -1,5 +1,5 @@
-import dayjs from "dayjs";
-import { formatMoney } from "../../util/money";
+import dayjs from 'dayjs';
+import { formatMoney } from '../../util/money';
 
 export function OrderHeader({ order }) {
   return (

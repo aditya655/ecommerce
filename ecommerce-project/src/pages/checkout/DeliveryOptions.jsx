@@ -1,6 +1,6 @@
-import axios from "axios";
-import dayjs from "dayjs";
-import { formatMoney } from "../../util/money";
+import axios from 'axios';
+import dayjs from 'dayjs';
+import { formatMoney } from '../../util/money';
 
 export function DeliveryOptions({ cartItem, deliveryOptions, loadCart }) {
   return (

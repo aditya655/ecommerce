@@ -1,9 +1,9 @@
-import axios from "axios";
-import dayjs from "dayjs";
-import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router";
-import { Header } from "../../components/Header";
-import "./tracking.css";
+import axios from 'axios';
+import dayjs from 'dayjs';
+import { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router'
+import { Header } from '../../components/Header';
+import './tracking.css';
 
 export function TrackingPage({ cart }) {
   // The URL looks like /tracking/:orderId/:productId
