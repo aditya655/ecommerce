@@ -160,3 +160,7 @@
   height: 34px;
   margin-top: 1px;
 }
+.no-results {
+  padding: 30px;
+  font-size: 18px;
+}
