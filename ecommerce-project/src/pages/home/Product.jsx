@@ -1,45 +1,10 @@
 import axios from 'axios';
-import {useEffect,useState} from 'react';
-import { Header } from '../components/Header';
-import { formatMoney } from '../util/money';
-import './HomePage.css';
-
-
-export function HomePage({cart, loadCart}){
-  const [products, setProducts] = useState([]);
-
-
-  useEffect(() => {
-    axios.get('/api/products')
-      .then((response) => {
-          setProducts(response.data);
-      });
-   
-  }, []);
-  
-   
-  return (
-    <>
-      <title>Ecommerce Project</title>
-
-      <Header cart={cart} />
-
-      <div className="home-page">
-        <div className="products-grid">
-          {products.map((product) => {
-            return (
-              <Product key={product.id} product={product} loadCart={loadCart} />
-            );
-          })}
-        </div>
-      </div>
-    </>
-  );
-}
+import { useState } from 'react';
+import { formatMoney } from '../../util/money';
 
 // Each product gets its own component so it can keep track of
 // its own selected quantity with useState.
-function Product({ product, loadCart }) {
+export function Product({ product, loadCart }) {
   const [quantity, setQuantity] = useState(1);
 
   const addToCart = async () => {
