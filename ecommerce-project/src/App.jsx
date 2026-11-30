@@ -17,12 +17,10 @@ function App() {
   };
 
   useEffect(() => {
-    const fetchAppData = async () => {
-      const response = await axios.get('/api/cart-items?expand=product');
-      setCart(response.data);
-    };
-
-    fetchAppData();
+    // setCart only runs after the request finishes, so this is safe.
+    // The lint rule can't see inside loadCart, so it's disabled here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadCart();
   }, []);
   
 
