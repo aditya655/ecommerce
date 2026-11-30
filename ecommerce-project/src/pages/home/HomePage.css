@@ -126,6 +126,11 @@
   margin-bottom: 17px;
 }
 
+/* Number box shown after picking "10+" (11-999). */
+.home-page .product-quantity-container .quantity-input {
+  width: 70px;
+}
+
 .home-page .product-spacer {
   flex: 1;
 }

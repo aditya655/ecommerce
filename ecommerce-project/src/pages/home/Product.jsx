@@ -2,17 +2,70 @@ import axios from 'axios';
 import { useState } from 'react';
 import { formatMoney } from '../../util/money';
 
+const MAX_QUANTITY = 999;
+
+// Builds the dropdown options 1-10, plus a "10+" option that
+// switches to a number box for 11-999.
+function getQuantityOptions() {
+  const options = [];
+
+  for (let i = 1; i <= 10; i++) {
+    options.push(<option key={i} value={i}>{i}</option>);
+  }
+  options.push(<option key="10+" value="10+">10+</option>);
+
+  return options;
+}
+
+const quantityOptions = getQuantityOptions();
+
+function isValidCustomQuantity(value) {
+  return Number.isInteger(value) && value >= 11 && value <= MAX_QUANTITY;
+}
+
 // Each product gets its own component so it can keep track of
 // its own selected quantity with useState.
 export function Product({ product, loadCart }) {
   const [quantity, setQuantity] = useState(1);
+  // true = showing the number box instead of the dropdown.
+  const [isCustomQuantity, setIsCustomQuantity] = useState(false);
+  const [customQuantity, setCustomQuantity] = useState(11);
+
+  const selectQuantity = (event) => {
+    if (event.target.value === '10+') {
+      setCustomQuantity(11);
+      setIsCustomQuantity(true);
+    } else {
+      setQuantity(Number(event.target.value));
+    }
+  };
+
+  // Leaving the number box with an invalid value goes back to the dropdown at 1.
+  const checkCustomQuantity = () => {
+    if (!isValidCustomQuantity(customQuantity)) {
+      setIsCustomQuantity(false);
+      setQuantity(1);
+    }
+  };
 
   const addToCart = async () => {
-    await axios.post('/api/cart-items', {
-      productId: product.id,
-      quantity: quantity,
-    });
-    await loadCart();
+    const quantityToAdd = isCustomQuantity ? customQuantity : quantity;
+
+    if (!Number.isInteger(quantityToAdd) || quantityToAdd < 1 || quantityToAdd > MAX_QUANTITY) {
+      alert(`Please enter a quantity between 1 and ${MAX_QUANTITY}.`);
+      return;
+    }
+
+    try {
+      await axios.post('/api/cart-items', {
+        productId: product.id,
+        quantity: quantityToAdd,
+      });
+      await loadCart();
+    } catch (error) {
+      // e.g. the cart would go over 999 of this product.
+      alert(error.response?.data?.error ?? 'Could not add to cart.');
+    }
   };
 
   return (
@@ -39,21 +92,23 @@ export function Product({ product, loadCart }) {
       </div>
 
       <div className="product-quantity-container">
-        <select
-          value={quantity}
-          onChange={(event) => setQuantity(Number(event.target.value))}
-        >
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6</option>
-          <option value="7">7</option>
-          <option value="8">8</option>
-          <option value="9">9</option>
-          <option value="10">10</option>
-        </select>
+        {isCustomQuantity ? (
+          <input
+            type="number"
+            className="quantity-input"
+            min="11"
+            max={MAX_QUANTITY}
+            value={customQuantity}
+            onChange={(event) => setCustomQuantity(Number(event.target.value))}
+            onBlur={checkCustomQuantity}
+            aria-label="Quantity"
+            autoFocus
+          />
+        ) : (
+          <select value={quantity} onChange={selectQuantity} aria-label="Quantity">
+            {quantityOptions}
+          </select>
+        )}
       </div>
 
       <div className="product-spacer"></div>

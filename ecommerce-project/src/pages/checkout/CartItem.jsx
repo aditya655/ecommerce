@@ -20,12 +20,14 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
   };
 
   const saveQuantity = async () => {
-    if (newQuantity >= 1) {
-      await axios.put(`/api/cart-items/${cartItem.productId}`, {
-        quantity: newQuantity,
-      });
-      await loadCart();
+    if (!Number.isInteger(newQuantity) || newQuantity < 1 || newQuantity > 999) {
+      alert('Quantity must be between 1 and 999.');
+      return;
     }
+    await axios.put(`/api/cart-items/${cartItem.productId}`, {
+      quantity: newQuantity,
+    });
+    await loadCart();
     setIsEditing(false);
   };
 
@@ -58,6 +60,7 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
                 <input
                   type="number"
                   min="1"
+                  max="999"
                   className="quantity-input"
                   value={newQuantity}
                   onChange={(event) =>
