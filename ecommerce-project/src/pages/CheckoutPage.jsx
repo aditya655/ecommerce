@@ -5,7 +5,7 @@ import { formatMoney } from "../util/money";
 import "./checkout-header.css";
 import "./CheckoutPage.css";
 
-export function CheckoutPage({ cart }) {
+export function CheckoutPage({ cart, loadCart }) {
   const [deliveryOptions, setDeliveryOptions] = useState([]);
   const [paymentSummary, setPaymentSummary] = useState(null);
 
@@ -15,11 +15,15 @@ export function CheckoutPage({ cart }) {
       .then((response) => {
         setDeliveryOptions(response.data);
       });
+  }, []);
 
+  // Re-fetch the payment summary whenever the cart changes,
+  // so the shipping cost updates when you pick a different delivery option.
+  useEffect(() => {
     axios.get("/api/payment-summary").then((response) => {
       setPaymentSummary(response.data);
     });
-  }, []);
+  }, [cart]);
   return (
     <>
       <title>Checkout</title>
@@ -111,16 +115,26 @@ export function CheckoutPage({ cart }) {
                             priceString = `${formatMoney(deliveryOption.priceCents)} - Shipping`;
                           }
 
+                          const updateDeliveryOption = async () => {
+                            await axios.put(
+                              `/api/cart-items/${cartItem.productId}`,
+                              { deliveryOptionId: deliveryOption.id },
+                            );
+                            await loadCart();
+                          };
+
                           return (
                             <div
                               key={deliveryOption.id}
                               className="delivery-option"
+                              onClick={updateDeliveryOption}
                             >
                               <input
                                 type="radio"
                                 checked={
                                   deliveryOption.id == cartItem.deliveryOptionId
                                 }
+                                onChange={() => {}}
                                 className="delivery-option-input"
                                 name={`delivery-option-${cartItem.productId}`}
                               />
