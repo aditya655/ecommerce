@@ -1,7 +1,8 @@
-import axios from 'axios';
-import dayjs from 'dayjs';
-import { useState } from 'react';
-import { formatMoney } from '../../util/money';
+import axios from "axios";
+import dayjs from "dayjs";
+import { useState } from "react";
+import { formatMoney } from "../../util/money";
+import { DeliveryOptions } from "./DeliveryOptions";
 
 // Each cart item gets its own component so it can keep track of
 // whether it is being edited and the quantity typed into its input box.
@@ -36,9 +37,9 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
   return (
     <div className="cart-item-container">
       <div className="delivery-date">
-        Delivery date:{' '}
+        Delivery date:{" "}
         {dayjs(selectedDeliveryOption.estimatedDeliveryTimeMs).format(
-          'dddd, MMMM D',
+          "dddd, MMMM D",
         )}
       </div>
 
@@ -52,17 +53,19 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
           </div>
           <div className="product-quantity">
             <span>
-              Quantity:{' '}
+              Quantity:{" "}
               {isEditing ? (
                 <input
                   type="number"
                   min="1"
                   className="quantity-input"
                   value={newQuantity}
-                  onChange={(event) => setNewQuantity(Number(event.target.value))}
+                  onChange={(event) =>
+                    setNewQuantity(Number(event.target.value))
+                  }
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') saveQuantity();
-                    if (event.key === 'Escape') setIsEditing(false);
+                    if (event.key === "Enter") saveQuantity();
+                    if (event.key === "Escape") setIsEditing(false);
                   }}
                 />
               ) : (
@@ -93,50 +96,11 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
           </div>
         </div>
 
-        <div className="delivery-options">
-          <div className="delivery-options-title">
-            Choose a delivery option:
-          </div>
-
-          {deliveryOptions.map((deliveryOption) => {
-            let priceString = 'FREE Shipping';
-
-            if (deliveryOption.priceCents > 0) {
-              priceString = `${formatMoney(deliveryOption.priceCents)} - Shipping`;
-            }
-
-            const updateDeliveryOption = async () => {
-              await axios.put(`/api/cart-items/${cartItem.productId}`, {
-                deliveryOptionId: deliveryOption.id,
-              });
-              await loadCart();
-            };
-
-            return (
-              <div
-                key={deliveryOption.id}
-                className="delivery-option"
-                onClick={updateDeliveryOption}
-              >
-                <input
-                  type="radio"
-                  checked={deliveryOption.id === cartItem.deliveryOptionId}
-                  onChange={() => {}}
-                  className="delivery-option-input"
-                  name={`delivery-option-${cartItem.productId}`}
-                />
-                <div>
-                  <div className="delivery-option-date">
-                    {dayjs(deliveryOption.estimatedDeliveryTimeMs).format(
-                      'dddd, MMMM D',
-                    )}
-                  </div>
-                  <div className="delivery-option-price">{priceString}</div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <DeliveryOptions
+          cartItem={cartItem}
+          deliveryOptions={deliveryOptions}
+          loadCart={loadCart}
+        />
       </div>
     </div>
   );
