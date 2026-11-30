@@ -8,6 +8,10 @@ import "./CheckoutPage.css";
 export function CheckoutPage({ cart, loadCart }) {
   const [deliveryOptions, setDeliveryOptions] = useState([]);
   const [paymentSummary, setPaymentSummary] = useState(null);
+  // Which cart item is currently being edited (null = none),
+  // and the quantity typed into its input box.
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [newQuantity, setNewQuantity] = useState(1);
 
   useEffect(() => {
     axios
@@ -24,6 +28,11 @@ export function CheckoutPage({ cart, loadCart }) {
       setPaymentSummary(response.data);
     });
   }, [cart]);
+  let totalQuantity = 0;
+  cart.forEach((cartItem) => {
+    totalQuantity += cartItem.quantity;
+  });
+
   return (
     <>
       <title>Checkout</title>
@@ -40,7 +49,7 @@ export function CheckoutPage({ cart, loadCart }) {
           <div className="checkout-header-middle-section">
             Checkout (
             <a className="return-to-home-link" href="/">
-              3 items
+              {totalQuantity} items
             </a>
             )
           </div>
@@ -63,6 +72,28 @@ export function CheckoutPage({ cart, loadCart }) {
                     return deliveryOption.id === cartItem.deliveryOptionId;
                   },
                 );
+
+                const isEditing = editingProductId === cartItem.productId;
+
+                const startEditing = () => {
+                  setNewQuantity(cartItem.quantity);
+                  setEditingProductId(cartItem.productId);
+                };
+
+                const saveQuantity = async () => {
+                  if (newQuantity >= 1) {
+                    await axios.put(`/api/cart-items/${cartItem.productId}`, {
+                      quantity: newQuantity,
+                    });
+                    await loadCart();
+                  }
+                  setEditingProductId(null);
+                };
+
+                const deleteCartItem = async () => {
+                  await axios.delete(`/api/cart-items/${cartItem.productId}`);
+                  await loadCart();
+                };
 
                 return (
                   <div key={cartItem.productId} className="cart-item-container">
@@ -90,14 +121,46 @@ export function CheckoutPage({ cart, loadCart }) {
                         <div className="product-quantity">
                           <span>
                             Quantity:{" "}
-                            <span className="quantity-label">
-                              {cartItem.quantity}
+                            {isEditing ? (
+                              <input
+                                type="number"
+                                min="1"
+                                className="quantity-input"
+                                value={newQuantity}
+                                onChange={(event) =>
+                                  setNewQuantity(Number(event.target.value))
+                                }
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter") saveQuantity();
+                                  if (event.key === "Escape")
+                                    setEditingProductId(null);
+                                }}
+                              />
+                            ) : (
+                              <span className="quantity-label">
+                                {cartItem.quantity}
+                              </span>
+                            )}
+                          </span>
+                          {isEditing ? (
+                            <span
+                              className="save-quantity-link link-primary"
+                              onClick={saveQuantity}
+                            >
+                              Save
                             </span>
-                          </span>
-                          <span className="update-quantity-link link-primary">
-                            Update
-                          </span>
-                          <span className="delete-quantity-link link-primary">
+                          ) : (
+                            <span
+                              className="update-quantity-link link-primary"
+                              onClick={startEditing}
+                            >
+                              Update
+                            </span>
+                          )}
+                          <span
+                            className="delete-quantity-link link-primary"
+                            onClick={deleteCartItem}
+                          >
                             Delete
                           </span>
                         </div>
