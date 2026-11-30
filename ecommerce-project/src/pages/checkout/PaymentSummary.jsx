@@ -1,6 +1,18 @@
+import axios from "axios";
+import { useNavigate } from "react-router";
 import { formatMoney } from "../../util/money";
 
-export function PaymentSummary({ paymentSummary }) {
+export function PaymentSummary({ paymentSummary, loadCart }) {
+  const navigate = useNavigate();
+
+  // Turns the cart into an order. The backend empties the cart,
+  // so reload it, then go to the Orders page to see the new order.
+  const placeOrder = async () => {
+    await axios.post("/api/orders");
+    await loadCart();
+    navigate("/orders");
+  };
+
   return (
     <div className="payment-summary">
       <div className="payment-summary-title">Payment Summary</div>
@@ -42,7 +54,11 @@ export function PaymentSummary({ paymentSummary }) {
             </div>
           </div>
 
-          <button className="place-order-button button-primary">
+          <button
+            className="place-order-button button-primary"
+            onClick={placeOrder}
+            disabled={paymentSummary.totalItems === 0}
+          >
             Place your order
           </button>
         </>
