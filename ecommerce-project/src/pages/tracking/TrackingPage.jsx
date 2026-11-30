@@ -1,9 +1,9 @@
-import axios from 'axios';
-import dayjs from 'dayjs';
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router';
-import { Header } from '../../components/Header';
-import './tracking.css';
+import axios from "axios";
+import dayjs from "dayjs";
+import { useState, useEffect } from "react";
+import { useParams, Link } from "react-router";
+import { Header } from "../../components/Header";
+import "./tracking.css";
 
 export function TrackingPage({ cart }) {
   // The URL looks like /tracking/:orderId/:productId
@@ -12,10 +12,12 @@ export function TrackingPage({ cart }) {
 
   // Re-fetch whenever the URL points to a different order.
   useEffect(() => {
-    axios.get(`/api/orders/${orderId}?expand=products`)
-      .then((response) => {
-        setOrder(response.data);
-      });
+    const fetchTrackingData = async () => {
+    let response = await axios.get(`/api/orders/${orderId}?expand=products`);
+    setOrder(response.data);
+    };
+
+    fetchTrackingData();
   }, [orderId]);
 
   // Show nothing in the page body until the order has loaded.
@@ -33,9 +35,13 @@ export function TrackingPage({ cart }) {
   });
 
   // How far along the delivery is, from order placed (0%) to arrival (100%).
-  const totalDeliveryTimeMs = orderProduct.estimatedDeliveryTimeMs - order.orderTimeMs;
+  const totalDeliveryTimeMs =
+    orderProduct.estimatedDeliveryTimeMs - order.orderTimeMs;
   const timePassedMs = dayjs().valueOf() - order.orderTimeMs;
-  const deliveryPercent = Math.min((timePassedMs / totalDeliveryTimeMs) * 100, 100);
+  const deliveryPercent = Math.min(
+    (timePassedMs / totalDeliveryTimeMs) * 100,
+    100,
+  );
 
   const isPreparing = deliveryPercent < 33;
   const isShipped = deliveryPercent >= 33 && deliveryPercent < 100;
@@ -54,34 +60,42 @@ export function TrackingPage({ cart }) {
           </Link>
 
           <div className="delivery-date">
-            {isDelivered ? 'Delivered on' : 'Arriving on'}{' '}
-            {dayjs(orderProduct.estimatedDeliveryTimeMs).format('dddd, MMMM D')}
+            {isDelivered ? "Delivered on" : "Arriving on"}{" "}
+            {dayjs(orderProduct.estimatedDeliveryTimeMs).format("dddd, MMMM D")}
           </div>
 
-          <div className="product-info">
-            {orderProduct.product.name}
-          </div>
+          <div className="product-info">{orderProduct.product.name}</div>
 
-          <div className="product-info">
-            Quantity: {orderProduct.quantity}
-          </div>
+          <div className="product-info">Quantity: {orderProduct.quantity}</div>
 
-          <img className="product-image" src={`/${orderProduct.product.image}`} />
+          <img
+            className="product-image"
+            src={`/${orderProduct.product.image}`}
+          />
 
           <div className="progress-labels-container">
-            <div className={`progress-label ${isPreparing ? 'current-status' : ''}`}>
+            <div
+              className={`progress-label ${isPreparing ? "current-status" : ""}`}
+            >
               Preparing
             </div>
-            <div className={`progress-label ${isShipped ? 'current-status' : ''}`}>
+            <div
+              className={`progress-label ${isShipped ? "current-status" : ""}`}
+            >
               Shipped
             </div>
-            <div className={`progress-label ${isDelivered ? 'current-status' : ''}`}>
+            <div
+              className={`progress-label ${isDelivered ? "current-status" : ""}`}
+            >
               Delivered
             </div>
           </div>
 
           <div className="progress-bar-container">
-            <div className="progress-bar" style={{ width: `${deliveryPercent}%` }}></div>
+            <div
+              className="progress-bar"
+              style={{ width: `${deliveryPercent}%` }}
+            ></div>
           </div>
         </div>
       </div>

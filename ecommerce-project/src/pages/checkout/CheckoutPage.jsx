@@ -9,20 +9,20 @@ export function CheckoutPage({ cart, loadCart }) {
   const [deliveryOptions, setDeliveryOptions] = useState([]);
   const [paymentSummary, setPaymentSummary] = useState(null);
 
+  // Re-fetch whenever the cart changes, so the payment summary (shipping
+  // cost, totals) updates when you change a quantity or delivery option.
   useEffect(() => {
-    axios
-      .get("/api/delivery-options?expand=estimatedDeliveryTime")
-      .then((response) => {
-        setDeliveryOptions(response.data);
-      });
-  }, []);
+    const fetchCheckoutData = async () => {
+      let response = await axios.get(
+        "/api/delivery-options?expand=estimatedDeliveryTime",
+      );
+      setDeliveryOptions(response.data);
 
-  // Re-fetch the payment summary whenever the cart changes,
-  // so the shipping cost updates when you pick a different delivery option.
-  useEffect(() => {
-    axios.get("/api/payment-summary").then((response) => {
+      response = await axios.get("/api/payment-summary");
       setPaymentSummary(response.data);
-    });
+    };
+
+    fetchCheckoutData();
   }, [cart]);
 
   return (
