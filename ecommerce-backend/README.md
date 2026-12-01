@@ -1,3 +1,5 @@
+> **Note:** I didn't write this backend. It's [SuperSimpleDev's](https://github.com/SuperSimpleDev) backend for their React course, included so the project runs and deploys as one app. My only change is in `routes/cartItems.js`: I raised the cart quantity limit to 999, with validation, to support my "10+" quantity feature. The README below is theirs. See the [main README](../README.md) for what I built.
+
 ## Intro to the Project
 This is the backend for the [ecommerce-project](https://github.com/SuperSimpleDev/ecommerce-project).
 - 95% of the code was generated with AI.
