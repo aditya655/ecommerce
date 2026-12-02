@@ -4,9 +4,17 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { matchesSearch } from '../util/search';
 import './Header.css';
 
+type HeaderProps = {
+  cart: {
+    productId: string;
+    quantity: number;
+    deliveryOption: string;
+  } [];
+}
+
 const MAX_SUGGESTIONS = 8;
 
-export function Header({cart}) {
+export function Header({cart}: HeaderProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') ?? '';
