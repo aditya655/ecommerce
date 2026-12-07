@@ -85,7 +85,22 @@ This helps the business keep returning customers and builds trust in the store.
 ## 6. Non-functional requirements
 <!-- Measurable where possible. Format: NFR-# (Category): <requirement> -->
 <!-- Categories to consider: Security, Performance, Usability, Reliability, Accessibility, Maintainability -->
-- NFR-1 ():
+- NFR-1 (Security): Passwords are hashed with bcrypt or argon2 before storage and are never stored or logged in plain text.
+- NFR-2 (Security): Passwords must be at least 8 characters, and the password field is masked while typing.
+- NFR-3 (Security): After 5 failed login attempst in 15 minutues, further attempts from that account are blocked for 15 mintues.
+- NFR-4 (Security): Login errors show a generic message ("Email or password is incorrect") that doesn't reveal which part was wrong.
+- NFR-5 (Security): All traffic uses HTTPS, and HTTP requests redirect to HTTPS.
+- NFR-6 (Security): Sessions use secure, httpOnly cookies and expire after 7 days or on logout.
+- NFR-7 (Security): All database queries use paramerized queries, and all user input is validated on the server.
+- NFR-9 (Performance): Pages load in under 2 seconds on a typical broadband connection.
+- NFR-10 (Compatibility): The site works on the latest two versions of Chrome, Firefox, Safari and Edge, on screens 375px wide and up.
+- NFR-11 (Accessibility): All features can be used with a keyboard, images have alt text, and text meets WCAG 2.1 AA color contrast in both light and dark mode.
+- NFR-12 (Reliability): The site targets 99% uptime, and the database is backed up daily.
+- NFR-13 (Reliability): If a request fails, the shopper sees a clear error message instead of a blank or broken page.
+- NFR-14 (Usability): A new shopper can sign up, add an item and place an order in under 3 minutes without help.
+- NFR-15 (Maintainability): The codebase uses TypeScript in strict mode, passes linting, and has automated tests for every v2 functional requirement.
+- NFR-16 (Privacy): Only the data needed for the store is collected (name, email, password hash, orders), and no payment card data is stored.
+
 
 ## 7. Assumptions & constraints
 <!-- What are you assuming is true? What limits do you have (time, budget, tools)? -->
