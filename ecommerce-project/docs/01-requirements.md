@@ -106,6 +106,15 @@ This helps the business keep returning customers and builds trust in the store.
 - NFR-14 (Usability): A new shopper can sign up, add an item and place an order in under 3 minutes without help.
 - NFR-15 (Maintainability): The codebase uses TypeScript in strict mode, passes linting, and has automated tests for every v2 functional requirement.
 - NFR-16 (Privacy): Only the data needed for the store is collected (name, email, password hash, orders), and no payment card data is stored.
+- NFR-17 (Security): Password reset and email verification links are single-use and expire after 1 hour.
+- NFR-18 (Security): The "forgot password" form shows the same message whether or not the email has an account ("If an account exists, we've sent a link"), so it doesn't reveal who has accounts.
+- NFR-19 (Security): Changing the password, changing the email or deleting the account requires entering the current password.
+- NFR-20 (Security): Changing the password logs the shopper out of all other devices.
+- NFR-21 (Privacy): Deleting an account permanently removes the shopper's personal data (name, email, phone, addresses); past orders are anonymized, not kept under their name.
+- NFR-22 (Usability): Forms show a clear message next to each field with an error (for example "Enter a valid email") instead of only a general error.
+- NFR-23 (Performance): Verification, password reset and order confirmation emails are handed to the email service within 10 seconds of the action, and usually arrive within 1 minute.
+- NFR-24 (Reliability): If an email fails to send, the shopper's action still succeeds, the failure is logged, and the shopper can request the link again with a "Resend" button.
+- NFR-25 (Security): Order cancellation is checked on the server, so an order that has already shipped can't be cancelled even if the page is out of date.
 
 
 ## 7. Assumptions & constraints
