@@ -25,7 +25,8 @@ It is intended for the developer building v2 and for anyone reviewing the projec
 - Real payment processing (checkout creates an order but no money is charged)
 - Real shipping and delivery
 - SMS/text notifications (planned for a later version)
-- Password reset and email verification
+- Two-factor authentication (MFA)
+- Native mobile app (the site is responsive instead)
 - Admin dashboard and sales reporting
 - Real inventory management
 
