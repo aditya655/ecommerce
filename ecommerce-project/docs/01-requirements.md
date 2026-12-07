@@ -104,7 +104,12 @@ This helps the business keep returning customers and builds trust in the store.
 
 ## 7. Assumptions & constraints
 <!-- What are you assuming is true? What limits do you have (time, budget, tools)? -->
--
+- Solo developer working about 3 project blocks a week (Mon/Wed/Fri afternoons), alongside job prep.
+- Budget: as close to $0 as possible; hosting and email services must have a free tier or cost only a few dollars a month.
+- Stack is fixed: React + TypeScript front end, Node/Express API, PostgreSQL database, hosted on AWS.
+- This is a portfolio project: no real customers, payments or shipping. Product data is demo data.
+- The v1 features (FR-1 to FR-14) keep working throughout the v2 work.
+- I'm learning React, TypeScript, JavaScript, HTML, CSS, AWS and PostgreSQL as I build, so tasks may take longer than estimated.
 
 ## 8. Open questions
 <!-- Decisions you haven't made yet -->
