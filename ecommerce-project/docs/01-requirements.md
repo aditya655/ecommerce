@@ -113,7 +113,6 @@ This helps the business keep returning customers and builds trust in the store.
 
 ## 8. Open questions
 <!-- Decisions you haven't made yet -->
-## 8. Open questions
 - Should a guest's cart be merged into their account cart when they log in, or replaced?
 - Build login myself (bcrypt + sessions) or use an auth library? Which teaches more vs. which is safer?
 - Where should PostgreSQL run: Amazon RDS (cost?) or a free hosted option?
