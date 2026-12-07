@@ -68,7 +68,18 @@ This helps the business keep returning customers and builds trust in the store.
 - FR-14: A shopper can open a tracking page for an item and see its arrival date, quantity and whether it is preparing, shipped or delivered. (Why: to know when it will arrive.)
 
 ### New (v2)
-- FR-:
+- FR-15: A shopper can sign up for an account with their name, email and password. (Why: so their cart and orders are saved across browsers and devices.)
+- FR-16: A shopper can log in with their email and password. (Why: to get back to their saved cart and orders.)
+- FR-17: A shopper can log out, which ends their session on that device. (Why: to protect their account on a shared device.)
+- FR-18: A guest can browse and search products without an account, but must log in or sign up to place an order. (Why: browsing stays easy, while every order belongs to an account.)
+- FR-19: A logged-in shopper's cart is saved to their account and appears on any device they log in from. (Why: to pick up shopping where they left off.)
+- FR-20: A logged-in shopper's orders are saved to their account and appear on any device they log in from. (Why: to see their order history anywhere.)
+- FR-21: A shopper can view and edit their profile (name and email). (Why: to keep their details up to date.)
+- FR-22: A shopper can change their password from the settings page by entering their current password. (Why: to keep their account secure.)
+- FR-23: A shopper can reset a forgotten password through a link sent to their email. (Why: to get back into their account without contacting support.)
+- FR-24: A shopper can switch between light and dark mode, and the choice is remembered on their account. (Why: to read comfortably in any lighting.)
+- FR-25: A shopper receives an order confirmation email after placing an order. (Why: to have a record of what they bought.)
+- FR-26: A shopper can cancel an order from the Orders page while it is still preparing, but not after it has shipped. (Why: to fix a mistake or change their mind before it's sent.)
 
 ## 6. Non-functional requirements
 <!-- Measurable where possible. Format: NFR-# (Category): <requirement> -->
