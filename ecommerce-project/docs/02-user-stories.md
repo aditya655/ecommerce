@@ -1,5 +1,5 @@
-# User Stories: <App Name> v2
-_Last updated: YYYY-MM-DD_
+# User Stories: <App Ecommerce Project> v2
+_Last updated: 2026-12-07_
 
 <!--
 Format:  As a <user>, I want <goal> so that <reason>.

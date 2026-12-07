@@ -81,6 +81,12 @@ This helps the business keep returning customers and builds trust in the store.
 - FR-24: A shopper can switch between light and dark mode, and the choice is remembered on their account. (Why: to read comfortably in any lighting.)
 - FR-25: A shopper receives an order confirmation email after placing an order. (Why: to have a record of what they bought.)
 - FR-26: A shopper can cancel an order from the Orders page while it is still preparing, but not after it has shipped. (Why: to fix a mistake or change their mind before it's sent.)
+- FR-27: A shopper must verify their email through a link sent after sign-up before they can place an order. (Why: to make sure the email is real so order and reset emails reach them.)
+- FR-28: A shopper can add, edit and delete shipping addresses and choose a default address. (Why: so checkout is faster and orders go to the right place.)
+- FR-29: A shopper can use a saved address at checkout. (Why: so they don't retype their address for every order.)
+- FR-30: A shopper can change their account email in settings; the new email must be verified through a link before it takes effect. (Why: so login and order emails go to an address they control.)
+- FR-31: A shopper can delete their account in settings after confirming with their password. (Why: to remove their data if they no longer want an account.)
+- FR-32: A shopper can log out of all devices from settings. (Why: to secure their account if they used a shared or lost device.)
 
 ## 6. Non-functional requirements
 <!-- Measurable where possible. Format: NFR-# (Category): <requirement> -->
