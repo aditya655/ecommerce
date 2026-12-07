@@ -52,7 +52,20 @@ This helps the business keep returning customers and builds trust in the store.
 ## 5. Functional requirements
 ### Existing (v1)
 <!-- One behavior per line. Format: FR-#: <what it does> (Why: <why a shopper needs it>) -->
-- FR-1:
+- FR-1: A shopper can see all products on the homepage, each with its image, name, rating, review count and price. (Why: to browse what's for sale.)
+- FR-2: A shopper can go to the home, orders or checkout page from the header on the store pages, and return home from the checkout page by clicking the logo. (Why: to move around the store quickly.)
+- FR-3: A shopper can choose a quantity and add that many of a product to the cart. (Why: to buy more than one at a time.)
+- FR-4: A shopper can see the number of items in the cart in the header, updated as items are added. (Why: to know what's in the cart without opening it.)
+- FR-5: A shopper can see matching product suggestions while typing in the search bar and select one. (Why: to find a specific product fast.)
+- FR-6: A shopper can search for a product and see a results page with only the matching products. (Why: to narrow down a large catalog.)
+- FR-7: A shopper can review every cart item on the checkout page, with its image, name, price and quantity. (Why: to confirm the order before paying.)
+- FR-8: A shopper can update the quantity of a cart item or delete it on the checkout page. (Why: to fix mistakes before ordering.)
+- FR-9: A shopper can choose a delivery option for each item, and see its delivery date and shipping cost. (Why: to trade speed against cost.)
+- FR-10: A shopper can see a payment summary with item total, shipping, tax and order total, updated when the cart or delivery options change. (Why: to know exactly what they'll pay.)
+- FR-11: A shopper can place an order, which empties the cart and adds the order to the Orders page. (Why: to complete the purchase.)
+- FR-12: A shopper can see past orders with the order date, total, order ID and each item's expected delivery date. (Why: to keep track of what they bought.)
+- FR-13: A shopper can add a past order's item to the cart again from the Orders page. (Why: to reorder quickly.)
+- FR-14: A shopper can open a tracking page for an item and see its arrival date, quantity and whether it is preparing, shipped or delivered. (Why: to know when it will arrive.)
 
 ### New (v2)
 - FR-:
