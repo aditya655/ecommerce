@@ -165,6 +165,7 @@ As a shopper who no longer wants an account, I want to delete it so that my pers
 - **AC-15.1** Given I'm in settings, when I click "Delete account" and confirm with my password, then my account and personal data are removed, I'm logged out, and I can't log in with that email anymore.
 - **AC-15.2** Given I enter the wrong password, when I confirm deletion, then I see "Password is incorrect" and my account isn't deleted.
 - **AC-15.3** Given I click "Delete account," when the confirmation appears, then it clearly warns that this can't be undone before I confirm.
+- **AC-15.4** Given I have an order that hasn't been delivered or cancelled, when I click "Delete account," then I see "You have orders that haven't been delivered yet. Wait for them to arrive or cancel them before deleting your account," and my account isn't deleted.
 
 ---
 
