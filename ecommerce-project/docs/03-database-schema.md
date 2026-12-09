@@ -257,7 +257,7 @@ One line each: the choice and why.
 - One `auth_tokens` table with a `purpose` column covers verify email, reset password and change email, because all three work the same way.
 - At most one default address per user, enforced with a partial unique index.
 - Expired sessions and tokens are rejected on every read (`expires_at` check, plus `used_at` for tokens) and deleted by a daily cleanup job.
-- Link lifetimes: reset password 1 hour, verify and change email 24 hours; sessions 30 days.
+- Link lifetimes: reset password 1 hour, verify and change email 24 hours; sessions 7 days (NFR-6).
 - Status lives on `order_items`, not `orders`, because items in one order can ship separately.
 - An account can't be deleted while any of its order items are still preparing or shipped, so nobody loses track of a package in transit.
 - Deleting an account deletes everything tied to it, including past orders (`ON DELETE CASCADE` on every `user_id`), for privacy: no personal data is kept after deletion.
