@@ -1,13 +1,10 @@
 # Database Schema: E-commerce App v2 (PostgreSQL)
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-09_
 
 ## Diagram
 
-<!--
-Mermaid erDiagram (GitHub renders it). Relationships:  ||--o{ one-to-many,  ||--|| one-to-one.
-Generic example: replace with your own tables.
--->
+
 
 ```mermaid
 erDiagram
