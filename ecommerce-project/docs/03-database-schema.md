@@ -1,104 +1,266 @@
 # Database Schema: E-commerce App v2 (PostgreSQL)
+
 _Last updated: 2026-12-07_
 
 ## Diagram
+
 <!--
 Mermaid erDiagram (GitHub renders it). Relationships:  ||--o{ one-to-many,  ||--|| one-to-one.
 Generic example: replace with your own tables.
 -->
+
 ```mermaid
 erDiagram
-    TABLE_A ||--o{ TABLE_B : "has"
-    TABLE_A {
-        int id PK
-        text name
+    USERS            ||--o{ CART_ITEMS  : "has in cart"
+    PRODUCTS         ||--o{ CART_ITEMS  : "added as"
+    DELIVERY_OPTIONS ||--o{ CART_ITEMS  : "chosen for"
+    USERS            ||--o{ ORDERS      : "places"
+    ORDERS           ||--|{ ORDER_ITEMS : "contains"
+    PRODUCTS         ||--o{ ORDER_ITEMS : "sold as"
+    DELIVERY_OPTIONS ||--o{ ORDER_ITEMS : "chosen for"
+    USERS            ||--o{ ADDRESSES   : "saves"
+    USERS            ||--o{ SESSIONS    : "logs in with"
+    USERS            ||--o{ AUTH_TOKENS : "is emailed"
+
+    USERS {
+        int       id PK
+        text      first_name
+        text      last_name
+        text      email UK
+        text      password_hash
+        text      phone
+        boolean   email_verified
+        text      theme
+        timestamp created_at
     }
-    TABLE_B {
-        int id PK
-        int table_a_id FK
+
+    PRODUCTS {
+        text      id PK
+        text      name
+        text      image
+        numeric   rating_stars
+        int       rating_count
+        int       price_cents
+    }
+
+    DELIVERY_OPTIONS {
+        text      id PK
+        int       delivery_days
+        int       price_cents
+    }
+
+    CART_ITEMS {
+        int       id PK
+        int       user_id FK
+        text      product_id FK
+        int       quantity
+        text      delivery_option_id FK
+    }
+
+    ORDERS {
+        uuid      id PK
+        int       user_id FK
+        timestamp placed_at
+        int       total_cents
+        text      ship_full_name
+        text      ship_line1
+        text      ship_line2
+        text      ship_city
+        text      ship_state
+        text      ship_postal_code
+        text      ship_country
+    }
+
+    ORDER_ITEMS {
+        int       id PK
+        uuid      order_id FK
+        text      product_id FK
+        int       quantity
+        int       price_cents
+        text      delivery_option_id FK
+        date      estimated_delivery
+        text      status
+    }
+
+    ADDRESSES {
+        int       id PK
+        int       user_id FK
+        text      full_name
+        text      line1
+        text      line2
+        text      city
+        text      state
+        text      postal_code
+        text      country
+        boolean   is_default
+    }
+
+    SESSIONS {
+        int       id PK
+        int       user_id FK
+        text      token_hash UK
+        timestamp created_at
+        timestamp expires_at
+    }
+
+    AUTH_TOKENS {
+        int       id PK
+        int       user_id FK
+        text      token_hash UK
+        text      purpose
+        text      new_email
+        timestamp expires_at
+        timestamp used_at
         timestamp created_at
     }
 ```
 
+
+
 ## Tables
 
 ### users
+
 _One row = one shopper account_
 
-| Column | Type | Constraints |
-|---|---|---|
-| id | integer | PRIMARY KEY (auto-generated) |
-| first_name | text | NOT NULL |
-| last_name | text | NOT NULL |
-| email | text | NOT NULL, UNIQUE |
-| password_hash | text | NOT NULL (bcrypt/argon2 hash; never the real password) |
-| phone | text | NULL allowed; E.164 format, e.g. +14255551234 |
-| email_verified | boolean | NOT NULL, DEFAULT false |
-| theme | text | NOT NULL, DEFAULT 'light', one of: light, dark |
-| created_at | timestamp | NOT NULL, DEFAULT now() |
+| Column         | Type      | Constraints                                            |
+| -------------- | --------- | ------------------------------------------------------ |
+| id             | integer   | PRIMARY KEY (auto-generated)                           |
+| first_name     | text      | NOT NULL                                               |
+| last_name      | text      | NOT NULL                                               |
+| email          | text      | NOT NULL, UNIQUE                                       |
+| password_hash  | text      | NOT NULL (bcrypt/argon2 hash; never the real password) |
+| phone          | text      | NULL allowed; E.164 format, e.g. +14255551234          |
+| email_verified | boolean   | NOT NULL, DEFAULT false                                |
+| theme          | text      | NOT NULL, DEFAULT 'light', one of: light, dark         |
+| created_at     | timestamp | NOT NULL, DEFAULT now()                                |
 
 ### products
+
 _One row = one product for sale_
 
-| Column | Type | Constraints |
-|---|---|---|
-| id | text | PRIMARY KEY (same IDs as v1 data) |
-| name | text | NOT NULL |
-| image | text | NOT NULL (image file path) |
-| rating_stars | numeric(2,1) | NOT NULL, CHECK (0 to 5) |
-| rating_count | integer | NOT NULL, CHECK (>= 0) |
-| price_cents | integer | NOT NULL, CHECK (> 0) |
+| Column       | Type         | Constraints                       |
+| ------------ | ------------ | --------------------------------- |
+| id           | text         | PRIMARY KEY (same IDs as v1 data) |
+| name         | text         | NOT NULL                          |
+| image        | text         | NOT NULL (image file path)        |
+| rating_stars | numeric(2,1) | NOT NULL, CHECK (0 to 5)          |
+| rating_count | integer      | NOT NULL, CHECK (>= 0)            |
+| price_cents  | integer      | NOT NULL, CHECK (> 0)             |
 
 ### delivery_options
+
 _One row = one shipping choice at checkout_
 
-| Column | Type | Constraints |
-|---|---|---|
-| id | text | PRIMARY KEY |
-| delivery_days | integer | NOT NULL, CHECK (> 0) |
-| price_cents | integer | NOT NULL, CHECK (>= 0) |
+| Column        | Type    | Constraints            |
+| ------------- | ------- | ---------------------- |
+| id            | text    | PRIMARY KEY            |
+| delivery_days | integer | NOT NULL, CHECK (> 0)  |
+| price_cents   | integer | NOT NULL, CHECK (>= 0) |
 
 ### cart_items (junction: users ↔ products)
+
 _One row = one product in a shopper's cart_
 
-| Column | Type | Constraints |
-|---|---|---|
-| id | integer | PRIMARY KEY (auto-generated) |
-| user_id | integer | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE |
-| product_id | text | FOREIGN KEY → products.id, NOT NULL |
-| quantity | integer | NOT NULL, CHECK (quantity > 0) |
-| delivery_option_id | text | FOREIGN KEY → delivery_options.id, NOT NULL |
-| | | UNIQUE (user_id, product_id) |
+| Column             | Type    | Constraints                                         |
+| ------------------ | ------- | --------------------------------------------------- |
+| id                 | integer | PRIMARY KEY (auto-generated)                        |
+| user_id            | integer | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE |
+| product_id         | text    | FOREIGN KEY → products.id, NOT NULL                 |
+| quantity           | integer | NOT NULL, CHECK (quantity > 0)                      |
+| delivery_option_id | text    | FOREIGN KEY → delivery_options.id, NOT NULL         |
+|                    |         | UNIQUE (user_id, product_id)                        |
 
 ### orders
+
 _One row = one placed order_
 
-| Column | Type | Constraints |
-|---|---|---|
-| id | uuid | PRIMARY KEY (like v1's long order IDs) |
-| user_id | integer | FOREIGN KEY → users.id, NULL allowed, ON DELETE SET NULL |
-| placed_at | timestamp | NOT NULL, DEFAULT now() |
-| total_cents | integer | NOT NULL, CHECK (>= 0) |
+| Column           | Type      | Constraints                                              |
+| ---------------- | --------- | -------------------------------------------------------- |
+| id               | uuid      | PRIMARY KEY (like v1's long order IDs)                   |
+| user_id          | integer   | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE      |
+| placed_at        | timestamp | NOT NULL, DEFAULT now()                                  |
+| total_cents      | integer   | NOT NULL, CHECK (>= 0)                                   |
+| ship_full_name   | text      | NOT NULL (copied from the address at checkout)           |
+| ship_line1       | text      | NOT NULL                                                 |
+| ship_line2       | text      | NULL allowed                                             |
+| ship_city        | text      | NOT NULL                                                 |
+| ship_state       | text      | NOT NULL                                                 |
+| ship_postal_code | text      | NOT NULL                                                 |
+| ship_country     | text      | NOT NULL                                                 |
 
 ### order_items (junction: orders ↔ products)
+
 _One row = one product within a placed order (also holds its tracking status)_
 
-| Column | Type | Constraints |
-|---|---|---|
-| id | integer | PRIMARY KEY (auto-generated) |
-| order_id | uuid | FOREIGN KEY → orders.id, NOT NULL, ON DELETE CASCADE |
-| product_id | text | FOREIGN KEY → products.id, NOT NULL |
-| quantity | integer | NOT NULL, CHECK (quantity > 0) |
-| price_cents | integer | NOT NULL (price at the time of purchase) |
-| delivery_option_id | text | FOREIGN KEY → delivery_options.id, NOT NULL |
-| estimated_delivery | date | NOT NULL |
-| status | text | NOT NULL, DEFAULT 'preparing', one of: preparing, shipped, delivered, cancelled |
+| Column             | Type    | Constraints                                                                     |
+| ------------------ | ------- | ------------------------------------------------------------------------------- |
+| id                 | integer | PRIMARY KEY (auto-generated)                                                    |
+| order_id           | uuid    | FOREIGN KEY → orders.id, NOT NULL, ON DELETE CASCADE                            |
+| product_id         | text    | FOREIGN KEY → products.id, NOT NULL                                             |
+| quantity           | integer | NOT NULL, CHECK (quantity > 0)                                                  |
+| price_cents        | integer | NOT NULL (price at the time of purchase)                                        |
+| delivery_option_id | text    | FOREIGN KEY → delivery_options.id, NOT NULL                                     |
+| estimated_delivery | date    | NOT NULL                                                                        |
+| status             | text    | NOT NULL, DEFAULT 'preparing', one of: preparing, shipped, delivered, cancelled |
 
-### addresses, sessions, auth_tokens
-_To be filled in next session (needed for US-11, US-3/US-5, and US-2/US-4/US-13)._
+### addresses
+
+_One row = one saved shipping address for a shopper_
+
+| Column      | Type    | Constraints                                         |
+| ----------- | ------- | --------------------------------------------------- |
+| id          | integer | PRIMARY KEY (auto-generated)                        |
+| user_id     | integer | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE |
+| full_name   | text    | NOT NULL (recipient, may differ from account name)  |
+| line1       | text    | NOT NULL (street address)                           |
+| line2       | text    | NULL allowed (apt, suite)                           |
+| city        | text    | NOT NULL                                            |
+| state       | text    | NOT NULL                                            |
+| postal_code | text    | NOT NULL                                            |
+| country     | text    | NOT NULL, DEFAULT 'US'                              |
+| is_default  | boolean | NOT NULL, DEFAULT false                             |
+|             |         | UNIQUE(user_id) WHERE is_default = true             |
+
+### sessions
+
+_One row = one logged-in device/browser_
+
+| Column     | Type      | Constraints                                                      |
+| ---------- | --------- | ---------------------------------------------------------------- |
+| id         | integer   | PRIMARY KEY (auto-generated)                                     |
+| user_id    | integer   | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE              |
+| token_hash | text      | NOT NULL, UNIQUE (hash of the cookie value; never the raw token) |
+| created_at | timestamp | NOT NULL, DEFAULT now()                                          |
+| expires_at | timestamp | NOT NULL                                                         |
+
+### auth_tokens
+
+_One row = one emailed one-time link_
+
+| Column     | Type      | Constraints                                                  |
+| ---------- | --------- | ------------------------------------------------------------ |
+| id         | integer   | PRIMARY KEY (auto-generated)                                 |
+| user_id    | integer   | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE          |
+| token_hash | text      | NOT NULL, UNIQUE                                             |
+| purpose    | text      | NOT NULL, one of: verify_email, reset_password, change_email |
+| new_email  | text      | NULL allowed; only used when purpose = change_email          |
+| expires_at | timestamp | NOT NULL                                                     |
+| used_at    | timestamp | NULL allowed; NULL = not used yet                            |
+| created_at | timestamp | NOT NULL, DEFAULT now()                                      |
 
 ## Decisions
+
 <!--
 One line each: the choice and why.
 -->
--
+
+- Orders copy the shipping address instead of linking to `addresses`, so editing or deleting a saved address never changes past orders.
+- Sessions and auth tokens store only a hash of the token, so a leaked database can't be used to log in.
+- One `auth_tokens` table with a `purpose` column covers verify email, reset password and change email, because all three work the same way.
+- At most one default address per user, enforced with a partial unique index.
+- Expired sessions and tokens are rejected on every read (`expires_at` check, plus `used_at` for tokens) and deleted by a daily cleanup job.
+- Link lifetimes: reset password 1 hour, verify and change email 24 hours; sessions 30 days.
+- Status lives on `order_items`, not `orders`, because items in one order can ship separately.
+- An account can't be deleted while any of its order items are still preparing or shipped, so nobody loses track of a package in transit.
+- Deleting an account deletes everything tied to it, including past orders (`ON DELETE CASCADE` on every `user_id`), for privacy: no personal data is kept after deletion.
