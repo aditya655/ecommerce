@@ -18,6 +18,7 @@ As a new shopper, I want to sign up for an account so that my cart and orders ar
 - **AC-1.1** Given I'm on the sign-up form, when I enter my name, a new email and a password of at least 8 characters, then my account is created and I'm logged in.
 - **AC-1.2** Given an account already exists with my email, when I try to sign up with it, then I see "An account with this email already exists" and no new account is created.
 - **AC-1.3** Given I enter a password shorter than 8 characters, when I submit, then I see the password rules and no account is created.
+- **AC-1.4** Given I enter an email that isn't in a valid format (like "bob@" or "bobgmail.com"), when I submit, then I see an error next to the email field and no account is created.
 
 ---
 
@@ -50,6 +51,7 @@ As a shopper who forgot my password, I want to reset it through an email link so
 - **AC-4.1** Given I'm on the "Forgot password" form, when I enter my email and submit, then I see "If an account exists, we've sent a reset link" (the same message whether or not the email has an account).
 - **AC-4.2** Given I received a reset email, when I click the link and enter a new valid password, then my password is changed and I can log in with it.
 - **AC-4.3** Given my reset link has expired or was already used, when I click it, then I see "This link is no longer valid" and can request a new one.
+- **AC-4.4** Given I'm on the reset page from a valid link, when I enter a new password that's under 8 characters or the same as my current password, then I see an error next to the field and my password doesn't change.
 
 ---
 
