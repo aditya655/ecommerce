@@ -484,3 +484,79 @@ sequenceDiagram
 - A notice goes to the user's email, so if someone else changed the password, the real owner finds out and can use Forgot password.
 - No email link is needed: being logged in plus knowing the current password is enough proof. Forgot password uses a link because the user knows neither.
 - The browser's password check is only for quick feedback; the server re-checks the rules.
+
+---
+
+## Flow: Place order
+
+**Covers:** US-6, US-7, US-8 (and AC-2.3) · **Tests:** TC-
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant B as Browser (React)
+    participant S as Server (Express)
+    participant DB as Database (PostgreSQL)
+    participant E as Email service (e.g. AWS SES)
+
+    User->>B: picks a shipping address, clicks "Place your order"
+    B->>B: disable the button (stops a double click placing two orders)
+    B->>S: POST /api/orders {address_id} (session cookie)
+    S->>S: hash token from cookie
+    S->>DB: find session → user (id, email, email_verified)
+    DB-->>S: user, or none
+    alt no session (guest or expired)
+        S-->>B: 401 not logged in
+        B-->>User: asked to log in or sign up, cart items kept (AC-6.1)
+    else email not verified
+        S-->>B: 403 "Please verify your email first"
+        B-->>User: shows message + "Send a new link", no order placed (AC-2.3)
+    else logged in and verified
+        S->>DB: find cart_items where user_id matches, with product prices and delivery options
+        DB-->>S: cart rows, or none
+        S->>DB: find address where id matches AND user_id matches
+        DB-->>S: address, or none
+        alt cart is empty
+            S-->>B: 400 "Your cart is empty"
+            B-->>User: shows message
+        else address missing or not this user's
+            S-->>B: 400 "Choose a shipping address"
+            B-->>User: asked to pick or add an address
+        else ready to order
+            S->>S: calculate total and delivery dates from database prices
+            S->>DB: BEGIN transaction
+            S->>DB: insert order (user_id, total_cents, ship_* copied from the address)
+            DB-->>S: new order id
+            S->>DB: insert order_items, one per cart row (product, quantity, price_cents, delivery option, estimated_delivery, status = preparing)
+            S->>DB: delete cart_items where user_id matches
+            S->>DB: COMMIT
+            DB-->>S: ok (all three writes saved together)
+            S-->>B: 201 Created (order id)
+            B-->>User: Orders page shows the new order, cart is empty (AC-6.2, AC-7.2)
+            opt confirmation email (US-8)
+                S->>E: send confirmation (order id, items, total, link to Orders page)
+                E-->>S: accepted
+                E-->>User: confirmation email (AC-8.1)
+            end
+        end
+    end
+```
+
+**Error cases:**
+
+- Guest or expired session → 401; asked to log in or sign up, and the cart items are kept (AC-6.1).
+- Email not verified → 403 "Please verify your email first"; no order is placed (AC-2.3).
+- Cart is empty → 400 "Your cart is empty".
+- Address missing or belongs to someone else → 400 "Choose a shipping address".
+- Any write in the transaction fails → everything rolls back: no order, no order items, and the cart is untouched.
+- Confirmation email fails → the order still stands and appears on the Orders page (AC-8.2).
+- A product was removed from the store while in the cart → 400 asking the user to remove it (rare).
+- Double click on "Place your order" → the button is disabled after the first click, so only one order is created.
+
+**Security notes:**
+
+- The user comes from the session, never from the request body.
+- Prices and the total are calculated on the server from the `products` and `delivery_options` tables, never taken from the browser, so nobody can edit the request to pay less.
+- The address is only used if `addresses.user_id` matches, so nobody can ship to (or read) someone else's saved address by changing `address_id`.
+- The three writes (order, order items, empty cart) run in one transaction, so a crash halfway can't leave an order with no items or an emptied cart with no order.
+- The shipping address and prices are copied into the order, so later changes to the saved address or the product's price don't change past orders.
