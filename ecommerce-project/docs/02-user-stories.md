@@ -137,6 +137,7 @@ As a logged-in shopper, I want to change my password so that I can keep my accou
 - **AC-12.1** Given I'm in settings, when I enter my current password and a valid new password, then my password is changed and my other devices are logged out.
 - **AC-12.2** Given I enter the wrong current password, when I submit, then I see "Current password is incorrect" and my password doesn't change.
 - **AC-12.3** Given my new password is under 8 characters, when I submit, then I see the password rules and my password doesn't change.
+- **AC-12.4** Given my new password is the same as my current password, when I submit, then I see an error and my password doesn't change.
 
 ---
 

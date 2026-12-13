@@ -291,3 +291,196 @@ sequenceDiagram
 - A successful reset deletes every session for the user, so anyone who was logged in with the old password is logged out everywhere.
 - The browser's password check is only for quick feedback; the server re-checks the rules.
 - Only the current password is compared (bcrypt can check one hash at a time); blocking all past passwords would need a password history table, which isn't in the schema.
+
+
+---
+
+## Flow: Cancel order
+
+**Covers:** US-9 · **Tests:** TC-
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant B as Browser (React)
+    participant S as Server (Express)
+    participant DB as Database (PostgreSQL)
+    participant E as Email service (e.g. AWS SES)
+
+    User->>B: clicks "Cancel order" on the Orders page, confirms
+    B->>S: POST /api/orders/:id/cancel (session cookie)
+    S->>S: hash token from cookie
+    S->>DB: find session where token_hash matches
+    DB-->>S: session (user_id), or none
+    S->>DB: find order where id matches AND user_id matches, with its items' status
+    DB-->>S: order + item statuses, or none
+    alt no session
+        S-->>B: 401 not logged in
+        B-->>User: redirected to login page
+    else order not found or not this user's
+        S-->>B: 404 "Order not found"
+        B-->>User: shows error
+    else any item already shipped or delivered
+        S-->>B: 409 "This order has already shipped"
+        B-->>User: shows message, cancel option removed (AC-9.3)
+    else all items still preparing
+        S->>DB: set status = cancelled where order_id matches AND status = preparing
+        DB-->>S: ok
+        S-->>B: 200 OK
+        B-->>User: order shows as Cancelled (AC-9.1)
+        opt cancellation email (AC-9.4, Could)
+            S->>E: send cancellation confirmation with order ID
+            E-->>S: accepted
+            E-->>User: email "Your order was cancelled"
+        end
+    end
+```
+
+**Error cases:**
+
+- Not logged in or session expired → 401, redirected to login.
+- Order doesn't exist or belongs to someone else → 404 "Order not found" (same response for both).
+- Any item already shipped or delivered → 409 "This order has already shipped" (AC-9.3). The Orders page also hides the cancel option for shipped orders (AC-9.2).
+- Order already cancelled → 409 "This order is already cancelled."
+
+**Security notes:**
+
+- The user comes from the session, and the order is only found if `orders.user_id` matches, so nobody can cancel someone else's order by changing the ID in the request.
+- Someone else's order gets 404, not 403, so the response doesn't confirm that the order exists.
+- The server re-checks status at the moment it cancels (`AND status = preparing`), so an out-of-date page can't cancel an order that just shipped (NFR-25).
+- Order IDs are UUIDs, so they're hard to guess, but the ownership check is what actually protects them. IDs aren't secrets and aren't hashed.
+
+---
+
+## Flow: Change email
+
+**Covers:** US-13 · **Tests:** TC-
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant B as Browser (React)
+    participant S as Server (Express)
+    participant DB as Database (PostgreSQL)
+    participant E as Email service (e.g. AWS SES)
+
+    Note over User,E: Part 1: request the change (logged in, from Settings)
+    User->>B: in Settings, enters new email + current password, submits
+    B->>B: check email format (instant feedback)
+    B->>S: POST /api/account/change-email {new_email, current_password} (session cookie)
+    S->>S: hash token from cookie
+    S->>DB: find session → user (id, email, password_hash)
+    DB-->>S: user, or none
+    S->>S: check email format, compare current password with password_hash
+    S->>DB: find any user with new_email
+    DB-->>S: user row, or none
+    alt no session
+        S-->>B: 401 not logged in
+        B-->>User: redirected to login page
+    else bad email format or wrong current password
+        S-->>B: 400 + which check failed
+        B-->>User: error next to that field
+    else new email already used by another account
+        S-->>B: 409 "This email is already in use"
+        B-->>User: shows error, nothing changes (AC-13.3)
+    else all checks pass
+        S->>S: generate token, hash it
+        S->>DB: insert auth_token (purpose = change_email, new_email, expires in 24 hours)
+        DB-->>S: ok
+        S->>E: send confirmation link to the NEW email
+        E-->>S: accepted
+        S-->>B: 200 OK
+        B-->>User: "Check your new email. Your login email won't change until you click the link." (AC-13.1)
+    end
+
+    Note over User,E: Part 2: confirm from the new inbox (no session needed)
+    E-->>User: email to the new address with confirmation link
+    User->>B: clicks link (opens /confirm-email-change?token=...)
+    B->>S: POST /api/confirm-email-change {token}
+    S->>S: hash token from the link
+    S->>DB: find auth_token where token_hash matches and purpose = change_email
+    DB-->>S: token row (user_id, new_email, expires_at, used_at), or none
+    S->>S: check row exists, not expired, not used
+    alt expired, already used, or not found
+        S-->>B: 400 "This link is no longer valid"
+        B-->>User: shows message, can request again from Settings
+    else link valid
+        S->>DB: set users.email = new_email, email_verified = true, token used_at = now()
+        DB-->>S: ok (old email returned for the notice)
+        S->>E: send "Your email was changed" notice to the OLD email
+        E-->>S: accepted
+        S-->>B: 200 OK
+        B-->>User: "Your email has been changed. Log in with it from now on." (AC-13.2)
+    end
+```
+
+**Error cases:**
+
+- Not logged in → 401, redirected to login (Part 1 needs a session; Part 2 doesn't).
+- Bad email format or wrong current password → 400, error next to the field; nothing is sent.
+- New email already used by another account → 409 "This email is already in use" (AC-13.3).
+- Link expired (older than 24 hours), already used, or not found → "This link is no longer valid"; the user starts again from Settings.
+- Someone else signs up with the new email between Part 1 and Part 2 → the `UNIQUE` constraint on `users.email` rejects the update, and the user sees "This email is already in use."
+
+**Security notes:**
+
+- Part 1 requires the current password, so someone using an unlocked, logged-in device can't change the email and take over the account.
+- The link goes to the NEW email, which proves the user owns it before anything changes; the login email stays the same until then (AC-13.1).
+- The token only works for `purpose = change_email`, and the new address waits in `auth_tokens.new_email`, not in `users`, until it's confirmed.
+- A notice goes to the OLD email after the change, so if someone else made the change, the real owner finds out.
+- Only the token's hash is stored; the link works once (`used_at`) and for 24 hours (`expires_at`).
+
+---
+
+## Flow: Change password
+
+**Covers:** US-12 · **Tests:** TC-
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant B as Browser (React)
+    participant S as Server (Express)
+    participant DB as Database (PostgreSQL)
+    participant E as Email service (e.g. AWS SES)
+
+    User->>B: in Settings, enters current password + new password, submits
+    B->>B: check new password rules (instant feedback)
+    B->>S: POST /api/account/change-password {current_password, new_password} (session cookie)
+    S->>S: hash token from cookie
+    S->>DB: find session → session id + user (email, password_hash)
+    DB-->>S: session + user, or none
+    S->>S: compare current password with password_hash, check new password rules
+    alt no session
+        S-->>B: 401 not logged in
+        B-->>User: redirected to login page
+    else wrong current password
+        S-->>B: 400 "Current password is incorrect"
+        B-->>User: error next to the current password field (AC-12.2)
+    else new password under 8 characters or same as current
+        S-->>B: 400 + the password rules
+        B-->>User: error next to the new password field (AC-12.3, AC-12.4)
+    else all checks pass
+        S->>S: hash new password
+        S->>DB: update password_hash, delete sessions where user_id matches AND id is not this session
+        DB-->>S: ok
+        S->>E: send "Your password was changed" notice to the user's email
+        E-->>S: accepted
+        S-->>B: 200 OK
+        B-->>User: "Password changed", still logged in here, other devices logged out (AC-12.1)
+    end
+```
+
+**Error cases:**
+
+- Not logged in or session expired → 401, redirected to login.
+- Wrong current password → "Current password is incorrect"; nothing changes (AC-12.2).
+- New password under 8 characters or the same as the current one → password rules shown; nothing changes (AC-12.3, AC-12.4).
+
+**Security notes:**
+
+- Requires the current password even though the user is logged in, so someone using an unlocked device can't change it.
+- Every other session for the user is deleted, so anyone logged in elsewhere with the old password is logged out; this device's session is kept so the user isn't kicked out (AC-12.1).
+- A notice goes to the user's email, so if someone else changed the password, the real owner finds out and can use Forgot password.
+- No email link is needed: being logged in plus knowing the current password is enough proof. Forgot password uses a link because the user knows neither.
+- The browser's password check is only for quick feedback; the server re-checks the rules.
