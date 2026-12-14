@@ -1,4 +1,4 @@
-# Requirements: <Ecommerce> v2
+# Requirements: E-commerce App v2
 
 | Version | Date | Author | Notes |
 |---|---|---|---|
@@ -76,7 +76,7 @@ This helps the business keep returning customers and builds trust in the store.
 - FR-18: A guest can browse and search products without an account, but must log in or sign up to place an order. (Why: browsing stays easy, while every order belongs to an account.)
 - FR-19: A logged-in shopper's cart is saved to their account and appears on any device they log in from. (Why: to pick up shopping where they left off.)
 - FR-20: A logged-in shopper's orders are saved to their account and appear on any device they log in from. (Why: to see their order history anywhere.)
-- FR-21: A shopper can view and edit their profile (name and email). (Why: to keep their details up to date.)
+- FR-21: A shopper can view and edit their profile (name and phone number); email is changed in settings (FR-30). (Why: to keep their details up to date.)
 - FR-22: A shopper can change their password from the settings page by entering their current password. (Why: to keep their account secure.)
 - FR-23: A shopper can reset a forgotten password through a link sent to their email. (Why: to get back into their account without contacting support.)
 - FR-24: A shopper can switch between light and dark mode, and the choice is remembered on their account. (Why: to read comfortably in any lighting.)
@@ -98,7 +98,8 @@ This helps the business keep returning customers and builds trust in the store.
 - NFR-4 (Security): Login errors show a generic message ("Email or password is incorrect") that doesn't reveal which part was wrong.
 - NFR-5 (Security): All traffic uses HTTPS, and HTTP requests redirect to HTTPS.
 - NFR-6 (Security): Sessions use secure, httpOnly cookies and expire after 7 days or on logout.
-- NFR-7 (Security): All database queries use paramerized queries, and all user input is validated on the server.
+- NFR-7 (Security): All database queries use parameterized queries, and all user input is validated on the server.
+- NFR-8: Removed; the number is kept so later NFR numbers don't change.
 - NFR-9 (Performance): Pages load in under 2 seconds on a typical broadband connection.
 - NFR-10 (Compatibility): The site works on the latest two versions of Chrome, Firefox, Safari and Edge, on screens 375px wide and up.
 - NFR-11 (Accessibility): All features can be used with a keyboard, images have alt text, and text meets WCAG 2.1 AA color contrast in both light and dark mode.

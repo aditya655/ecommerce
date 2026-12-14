@@ -1,4 +1,4 @@
-# Sequence Diagrams: Ecommerce App v2
+# Sequence Diagrams: E-commerce App v2
 
 _Last updated: 2026-12-14_
 
@@ -11,7 +11,7 @@ Mermaid:  ->> request,  -->> response,  alt/else = success vs. failure.
 
 ## Flow: Create account
 
-**Covers:** US-1, US-2 · **Tests:** TC-
+**Covers:** US-1, US-2 · **Tests:** TC-1.1 to TC-1.6, TC-2.5, SC-4
 
 ```mermaid
 sequenceDiagram
@@ -68,7 +68,7 @@ sequenceDiagram
 
 ## Flow: Log in
 
-**Covers:** US-3 · **Tests:** TC-
+**Covers:** US-3 · **Tests:** TC-3.1 to TC-3.5, NT-1 to NT-4
 
 ```mermaid
 sequenceDiagram
@@ -127,7 +127,7 @@ sequenceDiagram
 
 ## Flow: Log out
 
-**Covers:** US-3 · **Tests:** TC-
+**Covers:** US-3 · **Tests:** TC-3.6, TC-3.7
 
 ```mermaid
 sequenceDiagram
@@ -158,7 +158,7 @@ sequenceDiagram
 
 ## Flow: Log out of all devices
 
-**Covers:** US-5 · **Tests:** TC-
+**Covers:** US-5 · **Tests:** TC-5.1, TC-5.2, SC-1
 
 ```mermaid
 sequenceDiagram
@@ -195,7 +195,7 @@ sequenceDiagram
 
 ## Flow: Verify email
 
-**Covers:** US-2 · **Tests:** TC-
+**Covers:** US-2 · **Tests:** TC-2.1 to TC-2.3, NT-5
 
 ```mermaid
 sequenceDiagram
@@ -241,7 +241,7 @@ sequenceDiagram
 
 ## Flow: Reset password
 
-**Covers:** US-4 · **Tests:** TC-
+**Covers:** US-4 · **Tests:** TC-4.1 to TC-4.8, NT-4, NT-5
 
 ```mermaid
 sequenceDiagram
@@ -318,7 +318,7 @@ sequenceDiagram
 
 ## Flow: Cancel order
 
-**Covers:** US-9 · **Tests:** TC-
+**Covers:** US-9 · **Tests:** TC-9.1 to TC-9.7, SC-2
 
 ```mermaid
 sequenceDiagram
@@ -375,7 +375,7 @@ sequenceDiagram
 
 ## Flow: Change email
 
-**Covers:** US-13 · **Tests:** TC-
+**Covers:** US-13 · **Tests:** TC-13.1 to TC-13.5, NT-5
 
 ```mermaid
 sequenceDiagram
@@ -455,7 +455,7 @@ sequenceDiagram
 
 ## Flow: Change password
 
-**Covers:** US-12 · **Tests:** TC-
+**Covers:** US-12 · **Tests:** TC-12.1 to TC-12.6
 
 ```mermaid
 sequenceDiagram
@@ -510,7 +510,7 @@ sequenceDiagram
 
 ## Flow: Place order
 
-**Covers:** US-6, US-7, US-8 (and AC-2.3) · **Tests:** TC-
+**Covers:** US-6, US-7, US-8 (and AC-2.3) · **Tests:** TC-2.4, TC-6.4 to TC-6.11, TC-7.4, TC-8.1, TC-8.2
 
 ```mermaid
 sequenceDiagram
