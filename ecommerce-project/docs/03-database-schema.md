@@ -1,6 +1,6 @@
 # Database Schema: E-commerce App v2 (PostgreSQL)
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-14_
 
 ## Diagram
 
@@ -29,6 +29,13 @@ erDiagram
         boolean   email_verified
         text      theme
         timestamp created_at
+    }
+
+    LOGIN_LOCKOUTS {
+        text      ip_address PK
+        int       failed_count
+        timestamp first_failed_at
+        timestamp locked_until
     }
 
     PRODUCTS {
@@ -246,6 +253,17 @@ _One row = one emailed one-time link_
 | used_at    | timestamp | NULL allowed; NULL = not used yet                            |
 | created_at | timestamp | NOT NULL, DEFAULT now()                                      |
 
+### login_lockouts
+
+_One row = one IP address with recent failed logins (no link to `users`)_
+
+| Column          | Type      | Constraints                                               |
+| --------------- | --------- | --------------------------------------------------------- |
+| ip_address      | text      | PRIMARY KEY (the IP that failed to log in)                |
+| failed_count    | integer   | NOT NULL, DEFAULT 0 (failed logins in the current window) |
+| first_failed_at | timestamp | NOT NULL; start of the current 15-minute window           |
+| locked_until    | timestamp | NULL allowed; NULL or past = not locked (NFR-3)           |
+
 ## Decisions
 
 <!--
@@ -257,7 +275,8 @@ One line each: the choice and why.
 - One `auth_tokens` table with a `purpose` column covers verify email, reset password and change email, because all three work the same way.
 - At most one default address per user, enforced with a partial unique index.
 - Expired sessions and tokens are rejected on every read (`expires_at` check, plus `used_at` for tokens) and deleted by a daily cleanup job.
-- Link lifetimes: reset password 1 hour, verify and change email 24 hours; sessions 7 days (NFR-6).
+- Link lifetimes: reset password, verify email and change email all 1 hour (NFR-17); sessions 7 days (NFR-6).
+- Login lockout (NFR-3) is per IP address, in its own `login_lockouts` table with one row per IP, so nobody can lock someone else out just by knowing their email. It keeps only the current window, not a history of attempts; a successful login or password reset deletes the IP's row, and the daily cleanup job deletes rows whose window and lock are both over.
 - Status lives on `order_items`, not `orders`, because items in one order can ship separately.
 - An account can't be deleted while any of its order items are still preparing or shipped, so nobody loses track of a package in transit.
 - Deleting an account deletes everything tied to it, including past orders (`ON DELETE CASCADE` on every `user_id`), for privacy: no personal data is kept after deletion.

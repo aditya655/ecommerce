@@ -93,7 +93,7 @@ This helps the business keep returning customers and builds trust in the store.
 <!-- Categories to consider: Security, Performance, Usability, Reliability, Accessibility, Maintainability -->
 - NFR-1 (Security): Passwords are hashed with bcrypt or argon2 before storage and are never stored or logged in plain text.
 - NFR-2 (Security): Passwords must be at least 8 characters, and the password field is masked while typing.
-- NFR-3 (Security): After 5 failed login attempst in 15 minutues, further attempts from that account are blocked for 15 mintues.
+- NFR-3 (Security): After 5 failed login attempts from one IP address in 15 minutes, further login attempts from that IP address are blocked for 15 minutes. A successful password reset clears the block.
 - NFR-4 (Security): Login errors show a generic message ("Email or password is incorrect") that doesn't reveal which part was wrong.
 - NFR-5 (Security): All traffic uses HTTPS, and HTTP requests redirect to HTTPS.
 - NFR-6 (Security): Sessions use secure, httpOnly cookies and expire after 7 days or on logout.

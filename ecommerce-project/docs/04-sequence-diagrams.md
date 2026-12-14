@@ -1,6 +1,6 @@
 # Sequence Diagrams: Ecommerce App v2
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 <!--
 Only draw flows where several parts talk to each other and the order matters
@@ -39,7 +39,7 @@ sequenceDiagram
             S->>DB: insert user (email_verified = false)
             DB-->>S: new user id
             S->>S: generate verification token, hash it
-            S->>DB: insert auth_token (purpose = verify_email, expires in 24 hours)
+            S->>DB: insert auth_token (purpose = verify_email, expires in 1 hour)
             DB-->>S: ok
             S->>E: send verification link to email
             E-->>S: accepted
@@ -79,18 +79,30 @@ sequenceDiagram
 
     User->>B: enters email + password, clicks Log in
     B->>S: POST /api/login {email, password}
-    S->>DB: find user by email
-    DB-->>S: user row (or none)
-    S->>S: compare password with password_hash
-    alt correct email and password
-        S->>S: generate random token, hash it
-        S->>DB: insert session (token_hash, expires_at = now + 7 days)
-        DB-->>S: ok
-        S-->>B: 200 OK + Set-Cookie (token, httpOnly, Secure)
-        B-->>User: back to previous page, header shows Account menu
-    else wrong password or no account
-        S-->>B: 401 "Email or password is incorrect"
-        B-->>User: shows error, stays logged out
+    S->>DB: find login_lockouts row for the request's IP address
+    DB-->>S: lockout row (or none)
+    alt IP locked (locked_until is in the future)
+        S-->>B: 429 "Too many attempts. Try again in 15 minutes."
+        B-->>User: shows error, stays logged out (NFR-3)
+    else not locked
+        S->>DB: find user by email
+        DB-->>S: user row (or none)
+        S->>S: compare password with password_hash
+        alt correct email and password
+            S->>DB: delete login_lockouts row for this IP (count starts over)
+            S->>S: generate random token, hash it
+            S->>DB: insert session (token_hash, expires_at = now + 7 days)
+            DB-->>S: ok
+            S-->>B: 200 OK + Set-Cookie (token, httpOnly, Secure)
+            B-->>User: back to previous page, header shows Account menu
+        else wrong password or no account
+            S->>DB: count the failure for this IP (start a new 15-minute window if the last one is over)
+            opt this is the 5th failure in the window
+                S->>DB: set locked_until = now + 15 minutes, reset the count
+            end
+            S-->>B: 401 "Email or password is incorrect"
+            B-->>User: shows error, stays logged out
+        end
     end
 ```
 
@@ -98,11 +110,18 @@ sequenceDiagram
 
 - Wrong password or unknown email → same 401 message, so the form doesn't reveal which emails have accounts (AC-3.2).
 - Missing or badly formatted email/password → 400, rejected before any database query (NFR-7).
+- 5 failed logins from one IP address within 15 minutes, for any emails → the 5th still gets the normal 401; every login attempt from that IP for the next 15 minutes gets 429 "Too many attempts. Try again in 15 minutes.", even with the correct password (NFR-3).
 
 **Security notes:**
 
 - The password travels only over HTTPS and is checked against the bcrypt/argon2 hash; it's never stored or logged.
 - Only the token's hash is stored in `sessions`; the raw token lives only in an httpOnly, Secure cookie (NFR-6).
+- The lock is per IP address, not per account, so someone who knows your email can't lock you out; only their own IP gets blocked.
+- Unknown emails count as failures too, so one IP can't try many emails without being locked, and the 429 doesn't reveal whether an email has an account.
+- While locked, the password isn't checked at all, so guessing during the lock teaches an attacker nothing, and attempts during the lock don't extend it.
+- Trade-offs: an attacker using many IP addresses gets 5 guesses per IP, and people sharing one IP (an office or school network) share one lock.
+- The IP comes from Express's `req.ip`. Behind a load balancer or proxy, set `trust proxy` so it's the visitor's IP, not the proxy's; otherwise every visitor shares one lock.
+- A successful password reset clears the lock for the IP that submits the new password (see Reset password).
 
 ---
 
@@ -206,14 +225,14 @@ sequenceDiagram
 
 **Error cases:**
 
-- Link expired (older than 24 hours), already used, or not found → the same "This link is no longer valid" message with a "Send a new link" button (AC-2.2).
+- Link expired (older than 1 hour), already used, or not found → the same "This link is no longer valid" message with a "Send a new link" button (AC-2.2).
 - "Not found" usually means the link was cut off or mistyped when copied, or it was replaced by a newer link.
 - If the email never arrives (spam folder, typo in the address at sign up), the user never reaches this flow; they use "Send a new link" from their account instead.
 
 **Security notes:**
 
 - Only the token's hash is stored, so a leaked database can't be used to verify emails.
-- The token works once (`used_at`) and for 24 hours (`expires_at`), and only for `purpose = verify_email`, so a password reset link can't be used here.
+- The token works once (`used_at`) and for 1 hour (`expires_at`), and only for `purpose = verify_email`, so a password reset link can't be used here.
 - All three failures show the same message, so the response doesn't reveal whether a token exists.
 - The link opens a page that sends a POST, so email scanners that open links automatically don't use up the token.
 - Verifying doesn't log the user in; the link only proves they own the email.
@@ -270,6 +289,7 @@ sequenceDiagram
         else new password valid
             S->>S: hash new password
             S->>DB: update password_hash, set token used_at = now(), delete all sessions for user
+            S->>DB: delete login_lockouts row for the request's IP address (clears the login lock)
             DB-->>S: ok
             S-->>B: 200 OK
             B-->>User: "Password changed", redirected to login page (AC-4.2)
@@ -286,9 +306,10 @@ sequenceDiagram
 **Security notes:**
 
 - The "Forgot password" response is the same whether or not the email has an account, so the form can't be used to find out who has an account.
-- Reset links last 1 hour, not 24 like verify links, because whoever has one can take over the account.
+- Reset links last 1 hour, the same as verify and change email links (NFR-17), because whoever has one can take over the account.
 - The token only works for `purpose = reset_password`, so a verify email link can't reset a password.
 - A successful reset deletes every session for the user, so anyone who was logged in with the old password is logged out everywhere.
+- A successful reset also clears the login lock (NFR-3) for the IP that submitted it, so a shopper locked out after forgetting their password can log in right away. This is safe because a reset needs the emailed link.
 - The browser's password check is only for quick feedback; the server re-checks the rules.
 - Only the current password is compared (bcrypt can check one hash at a time); blocking all past passwords would need a password history table, which isn't in the schema.
 
@@ -385,7 +406,7 @@ sequenceDiagram
         B-->>User: shows error, nothing changes (AC-13.3)
     else all checks pass
         S->>S: generate token, hash it
-        S->>DB: insert auth_token (purpose = change_email, new_email, expires in 24 hours)
+        S->>DB: insert auth_token (purpose = change_email, new_email, expires in 1 hour)
         DB-->>S: ok
         S->>E: send confirmation link to the NEW email
         E-->>S: accepted
@@ -419,7 +440,7 @@ sequenceDiagram
 - Not logged in → 401, redirected to login (Part 1 needs a session; Part 2 doesn't).
 - Bad email format or wrong current password → 400, error next to the field; nothing is sent.
 - New email already used by another account → 409 "This email is already in use" (AC-13.3).
-- Link expired (older than 24 hours), already used, or not found → "This link is no longer valid"; the user starts again from Settings.
+- Link expired (older than 1 hour), already used, or not found → "This link is no longer valid"; the user starts again from Settings.
 - Someone else signs up with the new email between Part 1 and Part 2 → the `UNIQUE` constraint on `users.email` rejects the update, and the user sees "This email is already in use."
 
 **Security notes:**
@@ -428,7 +449,7 @@ sequenceDiagram
 - The link goes to the NEW email, which proves the user owns it before anything changes; the login email stays the same until then (AC-13.1).
 - The token only works for `purpose = change_email`, and the new address waits in `auth_tokens.new_email`, not in `users`, until it's confirmed.
 - A notice goes to the OLD email after the change, so if someone else made the change, the real owner finds out.
-- Only the token's hash is stored; the link works once (`used_at`) and for 24 hours (`expires_at`).
+- Only the token's hash is stored; the link works once (`used_at`) and for 1 hour (`expires_at`).
 
 ---
 
