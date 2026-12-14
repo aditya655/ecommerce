@@ -208,7 +208,7 @@ Security checks belong to the server, so most of these are API tests: React can 
 ### SC-1: Routes that need login refuse guests (NFR-6)
 
 - **Level:** Integration (API), one `it.each` over the list
-- **Runs against:** every route that needs a session: POST /api/logout-all, /api/account/change-email, /api/account/change-password, /api/orders, /api/orders/:id/cancel, and the cart, profile, address and settings routes as they're added
+- **Runs against:** every route that needs a session: POST /api/logout-all, /api/resend-verification, /api/account/change-email, /api/account/change-password, /api/account/delete, /api/orders, /api/orders/:id/cancel, /api/cart-items (all methods) and /api/cart-items/merge, and the cart, profile, address and settings routes as they're added
 - **Steps:** call each route with no cookie, then with the cookie of a session that has expired (fake clock + 7 days)
 - **Expected:** 401 every time, and nothing in the database changes
 
