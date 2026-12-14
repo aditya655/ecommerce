@@ -291,5 +291,40 @@ Security checks belong to the server, so most of these are API tests: React can 
   3. Use a link from step 1 a second time.
 - **Expected:** step 1 works; steps 2 and 3 return 400 "This link is no longer valid".
 
+### NT-6: Password fields are masked (NFR-2)
+- **Level:** Integration (React), one `it.each` over the forms
+- **Steps:** render the sign up, log in, reset password, change password, change email and delete account forms.
+- **Expected:** every password input has `type="password"`.
+
+### NT-7: Session cookie settings (NFR-6)
+- **Level:** Integration (API)
+- **Steps:** log in and read the `Set-Cookie` header.
+- **Expected:** the cookie has `HttpOnly`, `Secure` and `SameSite`, and expires in 7 days. (SC-1 checks that expired sessions get 401.)
+
+### NT-8: A failed request shows a message, not a broken page (NFR-13)
+- **Level:** Integration (React), one `it.each` over the pages
+- **Steps:** render the homepage, checkout, Orders, Profile and Settings with the API returning 500, then with the network failing.
+- **Expected:** each page shows a clear error message; none is blank.
+
+### NT-9: Emails go out within 10 seconds (NFR-23)
+- **Level:** Integration (API)
+- **Steps:** sign up, request a password reset and place an order; note when each request finished and when the fake email service received the email.
+- **Expected:** each email is handed over within 10 seconds of its request.
+
+### NT-10: Accessibility (NFR-11)
+- **Level:** E2E (Playwright with the axe accessibility checker)
+- **Steps:** run axe on every page, in light and in dark mode; then sign up, add an item and place an order using only the keyboard.
+- **Expected:** no axe violations at WCAG 2.1 AA (this includes color contrast and missing alt text); the keyboard-only journey can be finished.
+
+### NT-11: Browsers and screen sizes (NFR-10)
+- **Level:** E2E
+- **Steps:** run every E2E test in Playwright's Chromium (Chrome and Edge), Firefox and WebKit (Safari) browsers, at desktop width and at 375px wide.
+- **Expected:** every E2E test passes in all of them.
+
+### NT-12: No payment card data is stored (NFR-16)
+- **Level:** Manual review
+- **Steps:** read the schema and the place order request.
+- **Expected:** no table has card number, expiry or CVC columns, and the checkout form doesn't send them.
+
 ## Done when
 -
