@@ -277,6 +277,8 @@ One line each: the choice and why.
 - Expired sessions and tokens are rejected on every read (`expires_at` check, plus `used_at` for tokens) and deleted by a daily cleanup job.
 - Link lifetimes: reset password, verify email and change email all 1 hour (NFR-17); sessions 7 days (NFR-6).
 - Login lockout (NFR-3) is per IP address, in its own `login_lockouts` table with one row per IP, so nobody can lock someone else out just by knowing their email. It keeps only the current window, not a history of attempts; a successful login or password reset deletes the IP's row, and the daily cleanup job deletes rows whose window and lock are both over.
+- A guest's cart lives in the browser, not the database (`cart_items` needs a `user_id`). On log in or sign up it's merged in with `INSERT ... ON CONFLICT (user_id, product_id) DO UPDATE`, adding the quantities; the existing unique constraint makes this work without a schema change.
+- A new verification link cancels older unused ones by setting their `used_at`, and `auth_tokens.created_at` enforces at most one new link a minute; no extra columns needed.
 - Status lives on `order_items`, not `orders`, because items in one order can ship separately.
 - An account can't be deleted while any of its order items are still preparing or shipped, so nobody loses track of a package in transit.
 - Deleting an account deletes everything tied to it, including past orders (`ON DELETE CASCADE` on every `user_id`), for privacy: no personal data is kept after deletion.

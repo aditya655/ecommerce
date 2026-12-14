@@ -74,15 +74,15 @@ This helps the business keep returning customers and builds trust in the store.
 - FR-16: A shopper can log in with their email and password. (Why: to get back to their saved cart and orders.)
 - FR-17: A shopper can log out, which ends their session on that device. (Why: to protect their account on a shared device.)
 - FR-18: A guest can browse and search products without an account, but must log in or sign up to place an order. (Why: browsing stays easy, while every order belongs to an account.)
-- FR-19: A logged-in shopper's cart is saved to their account and appears on any device they log in from. (Why: to pick up shopping where they left off.)
+- FR-19: A logged-in shopper's cart is saved to their account and appears on any device they log in from. A guest's cart is kept in the browser; when they log in or sign up, it's merged into the account cart, and a product in both carts gets the two quantities added together. (Why: to pick up shopping where they left off, without losing what they added as a guest.)
 - FR-20: A logged-in shopper's orders are saved to their account and appear on any device they log in from. (Why: to see their order history anywhere.)
 - FR-21: A shopper can view and edit their profile (name and phone number); email is changed in settings (FR-30). (Why: to keep their details up to date.)
 - FR-22: A shopper can change their password from the settings page by entering their current password. (Why: to keep their account secure.)
 - FR-23: A shopper can reset a forgotten password through a link sent to their email. (Why: to get back into their account without contacting support.)
-- FR-24: A shopper can switch between light and dark mode, and the choice is remembered on their account. (Why: to read comfortably in any lighting.)
+- FR-24: A shopper can switch between light and dark mode with a toggle in the header on every page, and the choice is remembered on their account (or in the browser for guests). (Why: to read comfortably in any lighting.)
 - FR-25: A shopper receives an order confirmation email after placing an order. (Why: to have a record of what they bought.)
 - FR-26: A shopper can cancel an order from the Orders page while it is still preparing, but not after it has shipped. (Why: to fix a mistake or change their mind before it's sent.)
-- FR-27: A shopper must verify their email through a link sent after sign-up before they can place an order. (Why: to make sure the email is real so order and reset emails reach them.)
+- FR-27: A shopper must verify their email through a link sent after sign-up before they can place an order. A logged-in shopper can ask for a new link, at most once a minute; sending a new link cancels the older ones. (Why: to make sure the email is real so order and reset emails reach them.)
 - FR-28: A shopper can add, edit and delete shipping addresses and choose a default address. (Why: so checkout is faster and orders go to the right place.)
 - FR-29: A shopper can use a saved address at checkout. (Why: so they don't retype their address for every order.)
 - FR-30: A shopper can change their account email in settings; the new email must be verified through a link before it takes effect. (Why: so login and order emails go to an address they control.)
@@ -112,7 +112,7 @@ This helps the business keep returning customers and builds trust in the store.
 - NFR-18 (Security): The "forgot password" form shows the same message whether or not the email has an account ("If an account exists, we've sent a link"), so it doesn't reveal who has accounts.
 - NFR-19 (Security): Changing the password, changing the email or deleting the account requires entering the current password.
 - NFR-20 (Security): Changing the password logs the shopper out of all other devices.
-- NFR-21 (Privacy): Deleting an account permanently removes the shopper's personal data (name, email, phone, addresses); past orders are anonymized, not kept under their name.
+- NFR-21 (Privacy): Deleting an account permanently removes the shopper's personal data and everything tied to it, including past orders, cart, addresses and sessions. (A real store would anonymize orders to keep sales records; this portfolio project has no real sales.)
 - NFR-22 (Usability): Forms show a clear message next to each field with an error (for example "Enter a valid email") instead of only a general error.
 - NFR-23 (Performance): Verification, password reset and order confirmation emails are handed to the email service within 10 seconds of the action, and usually arrive within 1 minute.
 - NFR-24 (Reliability): If an email fails to send, the shopper's action still succeeds, the failure is logged, and the shopper can request the link again with a "Resend" button.
@@ -133,7 +133,6 @@ This helps the business keep returning customers and builds trust in the store.
 
 ## 8. Open questions
 <!-- Decisions you haven't made yet -->
-- Should a guest's cart be merged into their account cart when they log in, or replaced?
 - Build login myself (bcrypt + sessions) or use an auth library? Which teaches more vs. which is safer?
 - Where should PostgreSQL run: Amazon RDS (cost?) or a free hosted option?
 - Which email service for password reset and order emails (Resend, Amazon SES, other)?

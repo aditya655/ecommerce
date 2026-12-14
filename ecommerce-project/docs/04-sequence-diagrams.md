@@ -239,6 +239,63 @@ sequenceDiagram
 
 ---
 
+## Flow: Send a new verification link
+
+**Covers:** US-2, NFR-24 · **Tests:** TC-2.6 to TC-2.9, SC-1
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant B as Browser (React)
+    participant S as Server (Express)
+    participant DB as Database (PostgreSQL)
+    participant E as Email service (e.g. AWS SES)
+
+    User->>B: clicks "Send a new link" (verify page, account banner, or the place order message)
+    B->>S: POST /api/resend-verification (session cookie)
+    S->>S: hash token from cookie
+    S->>DB: find session → user (id, email, email_verified)
+    DB-->>S: user, or none
+    alt no session
+        S-->>B: 401 not logged in
+        B-->>User: redirected to login page, then back to try again
+    else email already verified
+        S-->>B: 400 "Your email is already verified"
+        B-->>User: shows message
+    else not verified
+        S->>DB: find newest verify_email token for this user
+        DB-->>S: token row (created_at), or none
+        alt newest link sent less than 1 minute ago
+            S-->>B: 429 "Please wait a minute before asking for another link"
+            B-->>User: shows message
+        else OK to send
+            S->>DB: set used_at = now() on this user's unused verify_email tokens (old links stop working)
+            S->>S: generate verification token, hash it
+            S->>DB: insert auth_token (purpose = verify_email, expires in 1 hour)
+            DB-->>S: ok
+            S->>E: send verification link to the user's email
+            E-->>S: accepted
+            S-->>B: 200 OK
+            B-->>User: "We've sent a new link to your email"
+        end
+    end
+```
+
+**Error cases:**
+
+- Not logged in → 401; the user logs in and clicks again. Users are logged in right after sign up, so this is rare.
+- Already verified → 400 "Your email is already verified".
+- Asked again within a minute → 429 and no email, so the button can't be used to flood an inbox.
+- Email service fails → logged; the user can try again after a minute (NFR-24).
+
+**Security notes:**
+
+- The email address comes from the session, never from the request, so nobody can send links to someone else's inbox.
+- Sending a new link cancels the older ones (their `used_at` is set), so only the newest link works.
+- The 1-minute limit uses `auth_tokens.created_at`; no extra table is needed.
+
+---
+
 ## Flow: Reset password
 
 **Covers:** US-4 · **Tests:** TC-4.1 to TC-4.8, NT-4, NT-5
@@ -508,6 +565,67 @@ sequenceDiagram
 
 ---
 
+## Flow: Cart (add an item, and merge a guest cart on login)
+
+**Covers:** US-6, US-7 · **Tests:** TC-6.2, TC-6.5, TC-6.6, TC-6.12 to TC-6.14, TC-7.1 to TC-7.3, SC-2, SC-6
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant B as Browser (React)
+    participant S as Server (Express)
+    participant DB as Database (PostgreSQL)
+
+    Note over User,DB: Part 1: add to cart
+    User->>B: picks a quantity, clicks "Add to Cart"
+    alt guest (not logged in)
+        B->>B: save the item in the browser's guest cart (localStorage)
+        B-->>User: header cart count goes up
+    else logged in
+        B->>S: POST /api/cart-items {productId, quantity} (session cookie)
+        S->>S: hash token from cookie
+        S->>DB: find session → user_id
+        S->>S: check the product exists and quantity is a whole number above 0
+        S->>DB: insert cart_item, or add to its quantity if the product is already in the cart
+        DB-->>S: ok
+        S-->>B: 200 OK
+        B-->>User: header cart count goes up
+    end
+
+    Note over User,DB: Part 2: guest logs in or signs up with items in the guest cart
+    B->>S: POST /api/login or /api/signup (see those flows)
+    S-->>B: 200 or 201 + session cookie
+    opt guest cart is not empty
+        B->>S: POST /api/cart-items/merge {items: [{productId, quantity, deliveryOptionId}]} (session cookie)
+        S->>S: check every product exists and every quantity is above 0
+        alt any item invalid
+            S-->>B: 400 + which item
+            B-->>User: shows message; guest cart kept so nothing is lost
+        else all valid
+            S->>DB: BEGIN; for each item: insert, or add the quantities if already in the account cart; COMMIT
+            DB-->>S: ok
+            S-->>B: 200 + the merged cart
+            B->>B: clear the guest cart from localStorage
+            B-->>User: checkout shows the merged cart (AC-6.1)
+        end
+    end
+```
+
+**Error cases:**
+
+- Product doesn't exist or quantity isn't a whole number above 0 → 400; nothing is saved.
+- Merge fails halfway → the transaction rolls back, and the guest cart stays in the browser, so the user can try again.
+- Session expired while shopping → 401; the item stays in the browser as a guest cart until they log in again.
+
+**Security notes:**
+
+- The cart only holds product IDs and quantities; prices always come from the database at checkout, so editing the guest cart can't lower a price.
+- The `user_id` comes from the session, never from the request, so nobody can add to someone else's cart.
+- The merge runs in one transaction, so it either adds every item or none.
+- `UNIQUE (user_id, product_id)` on `cart_items` means a product can only have one row per user; adding it again raises the quantity.
+
+---
+
 ## Flow: Place order
 
 **Covers:** US-6, US-7, US-8 (and AC-2.3) · **Tests:** TC-2.4, TC-6.4 to TC-6.11, TC-7.4, TC-8.1, TC-8.2
@@ -581,3 +699,56 @@ sequenceDiagram
 - The address is only used if `addresses.user_id` matches, so nobody can ship to (or read) someone else's saved address by changing `address_id`.
 - The three writes (order, order items, empty cart) run in one transaction, so a crash halfway can't leave an order with no items or an emptied cart with no order.
 - The shipping address and prices are copied into the order, so later changes to the saved address or the product's price don't change past orders.
+
+---
+
+## Flow: Delete account
+
+**Covers:** US-15, NFR-19, NFR-21 · **Tests:** TC-15.1 to TC-15.5, SC-1
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant B as Browser (React)
+    participant S as Server (Express)
+    participant DB as Database (PostgreSQL)
+
+    User->>B: in Settings, clicks "Delete account"
+    B-->>User: confirmation: "This can't be undone", asks for password (AC-15.3)
+    User->>B: enters password, confirms
+    B->>S: POST /api/account/delete {password} (session cookie)
+    S->>S: hash token from cookie
+    S->>DB: find session → user (id, password_hash)
+    DB-->>S: user, or none
+    alt no session
+        S-->>B: 401 not logged in
+        B-->>User: redirected to login page
+    else wrong password
+        S-->>B: 400 "Password is incorrect"
+        B-->>User: error next to the password field (AC-15.2)
+    else password correct
+        S->>DB: any order_items for this user's orders with status preparing or shipped?
+        DB-->>S: count
+        alt orders still on the way
+            S-->>B: 409 "You have orders that haven't been delivered yet..."
+            B-->>User: shows message, account kept (AC-15.4)
+        else nothing on the way
+            S->>DB: delete user (ON DELETE CASCADE removes cart, orders, addresses, sessions, tokens)
+            DB-->>S: ok
+            S-->>B: 200 OK + clear session cookie
+            B-->>User: logged out, homepage as a guest (AC-15.1)
+        end
+    end
+```
+
+**Error cases:**
+
+- Not logged in or session expired → 401, redirected to login.
+- Wrong password → 400 "Password is incorrect"; nothing is deleted (AC-15.2).
+- Any item still preparing or shipped → 409 with the "orders that haven't been delivered yet" message (AC-15.4).
+
+**Security notes:**
+
+- Requires the password even though the user is logged in, so someone using an unlocked device can't delete the account (NFR-19).
+- One `DELETE` on `users` removes everything through `ON DELETE CASCADE`, so no personal data is left behind (NFR-21).
+- Deleting the `sessions` rows logs the account out on every device, not just this one.
