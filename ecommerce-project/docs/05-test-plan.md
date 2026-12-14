@@ -126,9 +126,22 @@ Also covered elsewhere: someone else's cart (SC-2), adding the same product twic
 
 <!-- Cover AC-7.2, AC-8.1, AC-8.2, AC-9.1 to AC-9.4. Tracking (FR-14) is v1 behavior: add one test that the tracking page still works with orders from the database. -->
 
-| ID | Covers | Level | What it does | Expected |
-|---|---|---|---|---|
-| TC-7.1 | AC-7. | | | |
+| ID     | Covers    | Level               | What it does                                                                                     | Expected                                                                                  |
+| ------ | --------- | ------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| TC-7.4 | AC-7.2    | Integration (API)   | Place an order with one session, then load the orders list with a second session for the same user | The order is in the list with its id, date, total and items                              |
+| TC-7.5 | AC-7.2    | Integration (React) | Open the Orders page (orders API returns 2 orders)                                               | Both orders show with order date, total, order ID and each item's expected delivery date |
+| TC-7.6 | FR-14 (v1) | Integration (React) | On the Orders page, click "Track package" on an item (tracking API returns its data)            | Tracking page opens for that item and shows its arrival date, quantity and status        |
+| TC-8.1 | AC-8.1    | Integration (API)   | Place an order, then read the message the fake email service recorded                           | One confirmation email to the user's address with the order ID, each item, the total and a link to the Orders page |
+| TC-8.2 | AC-8.2    | Integration (API)   | Make the fake email service fail, then place an order                                            | Still 201; the order and its items are saved; the cart is empty; the failure is logged (NFR-24) |
+| TC-9.1 | AC-9.1    | Integration (API)   | Place an order (items `preparing`), then POST /api/orders/:id/cancel                             | 200; every item's status is `cancelled`                                                  |
+| TC-9.2 | AC-9.1    | Integration (React) | On the Orders page, click "Cancel order" and confirm (API returns 200)                          | The order shows as Cancelled; no cancel option on it anymore                             |
+| TC-9.3 | AC-9.2    | Integration (React) | Open the Orders page with one `preparing` order and one `shipped` order                          | Cancel option only on the preparing one                                                  |
+| TC-9.4 | AC-9.3    | Integration (API)   | Place an order, set an item to `shipped` in the test database, then cancel it                    | 409 "This order has already shipped"; no status changes                                  |
+| TC-9.5 | AC-9.3    | Integration (React) | Click "Cancel order" (API returns 409)                                                           | Shows "This order has already shipped"; cancel option removed                            |
+| TC-9.6 | Cancel order diagram | Integration (API) | Cancel the same order twice                                                                | Second call gets 409 "This order is already cancelled."                                  |
+| TC-9.7 | AC-9.4    | Integration (API)   | Cancel an order, then read the fake email service                                                | One cancellation email to the user with the order ID                                     |
+
+Also covered elsewhere: guests placing an order are sent to log in (TC-6.4); guests or expired sessions on order, cancel and tracking routes (SC-1); someone else's orders, cancel or tracking (SC-2); guests opening the Orders page (SC-3); the order ID being created (TC-6.7).
 
 ### Profile (US-10, US-11)
 
