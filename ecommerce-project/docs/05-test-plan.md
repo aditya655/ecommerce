@@ -14,6 +14,11 @@ _Last updated: 2026-12-14_
 
 <!-- Rule of thumb: many unit tests, some integration tests, a few E2E tests for the most important journeys. -->
 
+**Where tests run:**
+
+- **Locally**, while working: `npm test` runs the Vitest tests; Playwright runs the E2E tests.
+- **GitHub Actions**, on every push and every pull request: type check, lint, Vitest and Playwright all run. A PostgreSQL service container gives each run its own empty test database. A pull request is only merged when every check is green, so `main` always passes.
+
 ## Existing tests (v1)
 
 <!-- What the course already covers, so you don't duplicate it. -->
@@ -327,4 +332,29 @@ Security checks belong to the server, so most of these are API tests: React can 
 - **Expected:** no table has card number, expiry or CVC columns, and the checkout form doesn't send them.
 
 ## Done when
--
+
+<!-- Exit criteria: v2 testing is finished only when every box is ticked. -->
+
+**Automated (GitHub Actions, on `main`):**
+
+- [ ] Every test case (TC), shared check (SC) and automated non-functional check (NT-1 to NT-11) is written and passes.
+- [ ] Every acceptance criterion in 02-user-stories.md has at least one passing test, and every story's **Tests:** line lists them.
+- [ ] The v1 tests still pass.
+- [ ] Type check (TypeScript strict mode) and lint pass with no errors (NFR-15).
+- [ ] The E2E tests pass in Chromium, Firefox and WebKit, and at 375px wide (NT-11).
+- [ ] No test is skipped (`.skip`) or limited with `.only`, and none is marked blocked in this plan.
+
+**By hand, once before release:**
+
+- [ ] NT-12 review done: no payment card data stored (NFR-16).
+- [ ] User acceptance test: someone who hasn't seen the site signs up, adds an item and places an order without help in under 3 minutes (NFR-14).
+
+**On the deployed site:**
+
+- [ ] `http://` requests redirect to `https://` (NFR-5).
+- [ ] The homepage, checkout and Orders page load in under 2 seconds (NFR-9), measured with Lighthouse.
+- [ ] Daily database backups are turned on, and one backup has been restored to check it works (NFR-12). Ongoing 99% uptime is monitored in v3.
+
+**Bugs:**
+
+- [ ] No known bug breaks an acceptance criterion or a security NFR.
