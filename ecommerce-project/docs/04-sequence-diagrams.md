@@ -119,7 +119,7 @@ sequenceDiagram
 - The lock is per IP address, not per account, so someone who knows your email can't lock you out; only their own IP gets blocked.
 - Unknown emails count as failures too, so one IP can't try many emails without being locked, and the 429 doesn't reveal whether an email has an account.
 - While locked, the password isn't checked at all, so guessing during the lock teaches an attacker nothing, and attempts during the lock don't extend it.
-- Trade-offs: an attacker using many IP addresses gets 5 guesses per IP, and people sharing one IP (an office or school network) share one lock.
+- Trade-offs: an attacker using many IP addresses gets 5 guesses per IP, and people sharing one IP (an office or school network) share one lock. Both are listed as known v2 limitations in the requirements (section 7).
 - The IP comes from Express's `req.ip`. Behind a load balancer or proxy, set `trust proxy` so it's the visitor's IP, not the proxy's; otherwise every visitor shares one lock.
 - A successful password reset clears the lock for the IP that submits the new password (see Reset password).
 

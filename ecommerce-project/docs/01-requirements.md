@@ -26,6 +26,7 @@ It is intended for the developer building v2 and for anyone reviewing the projec
 - Real shipping and delivery
 - SMS/text notifications (planned for a later version)
 - Two-factor authentication (MFA)
+- Stopping password guessing spread across many IP addresses (CAPTCHA, leaked-password checks, a firewall service); NFR-3 only limits each IP. Planned for v3.
 - Native mobile app (the site is responsive instead)
 - Admin dashboard and sales reporting
 - Real inventory management
@@ -125,6 +126,9 @@ This helps the business keep returning customers and builds trust in the store.
 - This is a portfolio project: no real customers, payments or shipping. Product data is demo data.
 - The v1 features (FR-1 to FR-14) keep working throughout the v2 work.
 - I'm learning React, TypeScript, JavaScript, HTML, CSS, AWS and PostgreSQL as I build, so tasks may take longer than estimated.
+- The login lock (NFR-3) depends on knowing each visitor's real IP address. Express's `trust proxy` setting must equal the number of proxies or load balancers in front of the server: 0 locally, usually 1 when deployed. Too low and every visitor shares one lock; too high and attackers can fake their IP with the `X-Forwarded-For` header and never get locked.
+- Known v2 limitation: an attacker using many IP addresses gets 5 guesses per IP every 15 minutes (fix planned for v3, see Out of scope).
+- Known v2 limitation, accepted: people sharing one IP address (an office or school network) share one lock, so one person's failed logins can block the others for 15 minutes. Rare and harmless for a small store.
 
 ## 8. Open questions
 <!-- Decisions you haven't made yet -->
