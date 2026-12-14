@@ -72,9 +72,27 @@ Sections follow the epics in 02-user-stories.md. Test IDs follow the story: TC-1
 
 <!-- Cover AC-3.1 to AC-3.3, AC-4.1 to AC-4.4, AC-5.1, AC-5.2. Lockout is NT-1 to NT-4. -->
 
-| ID | Covers | Level | What it does | Expected |
-|---|---|---|---|---|
-| TC-3.1 | AC-3. | | | |
+| ID     | Covers | Level               | What it does                                                                                                        | Expected                                                                                     |
+| ------ | ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| TC-3.1 | AC-3.1 | Integration (API)   | `createUser()`, then POST /api/login with that email and the correct password                                       | 200 and a session cookie; one new `sessions` row for that user                               |
+| TC-3.2 | AC-3.2 | Integration (API)   | POST /api/login with empty fields, then with a badly formatted email (format rules themselves are tested in TC-1.4) | 400 for both; no `sessions` row                                                              |
+| TC-3.3 | AC-3.2 | Integration (API)   | `createUser()`, then POST /api/login with the wrong password; then with an email that has no account                | Both return 401 with the same message, "Email or password is incorrect"; no `sessions` row  |
+| TC-3.4 | AC-3.2 | Integration (React) | Login page gets a 401 back                                                                                          | Shows "Email or password is incorrect"; header still shows "Log in"                          |
+| TC-3.5 | AC-3.1 | Integration (React) | Start on a product page, go to the login page and log in (API returns 200)                                          | Back on the product page; header shows the Account menu                                      |
+| TC-3.6 | AC-3.3 | Integration (API)   | `loginAs(user)`, POST /api/logout with that cookie, then use the same cookie on a route that needs login            | Logout returns 200 and clears the cookie; the `sessions` row is gone; the old cookie gets 401 |
+| TC-3.7 | AC-3.3 | Integration (React) | Logged in, click Log out (API returns 200)                                                                          | Homepage as a guest; header shows "Log in"                                                   |
+| TC-4.1 | AC-4.1 | Integration (API)   | POST /api/forgot-password with an email that has an account, then with one that doesn't                            | Both 200 with the same message; one reset email recorded (only for the real account); one `reset_password` token row |
+| TC-4.2 | AC-4.1 | Integration (React) | On the login page, click "Forgot password?", enter an email and submit (API returns 200)                            | Shows "If an account exists, we've sent a reset link"                                        |
+| TC-4.3 | AC-4.2 | Integration (API)   | `loginAs(user)`, then take the link from the fake email service and POST /api/reset-password with a valid new password | 200; the new password logs in and the old one gets 401; token's `used_at` is set; the user's sessions are all gone (the earlier cookie gets 401) |
+| TC-4.4 | AC-4.2 | Integration (React) | Submit a valid new password on the reset page (API returns 200)                                                     | Shows "Password changed" and goes to the login page                                          |
+| TC-4.5 | AC-4.3 | Integration (API)   | Use the same reset link twice; then a made-up token; then a verify email token                                     | All return 400 "This link is no longer valid" (expiry is NT-5)                               |
+| TC-4.6 | AC-4.3 | Integration (React) | Reset page gets a 400 back                                                                                          | Shows "This link is no longer valid" and a "Request a new link" button                      |
+| TC-4.7 | AC-4.4 | Integration (API)   | With a valid link, send a 7-character password, then the current password                                         | Both 400 naming the rule; password hash unchanged; token still unused, so the same link works for a retry |
+| TC-4.8 | AC-4.4 | Integration (React) | Type a 7-character password on the reset page and submit                                                            | Error next to the password field; no request sent                                            |
+| TC-5.1 | AC-5.1 | Integration (API)   | `loginAs(user)` twice (two devices), POST /api/logout-all with the first cookie                                     | 200; no `sessions` rows left for the user; both cookies now get 401                          |
+| TC-5.2 | AC-5.1 | Integration (React) | In Settings, click "Log out of all devices" (API returns 200)                                                       | Homepage as a guest; header shows "Log in"                                                   |
+
+Also covered elsewhere: AC-5.2, a guest trying "Log out of all devices" (SC-1 for the route, SC-3 for the Settings page); the login lock (NT-1 to NT-4).
 
 ### Cart and checkout (US-6, US-7 cart)
 
