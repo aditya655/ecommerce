@@ -1,6 +1,6 @@
 # Sequence Diagrams: Ecommerce App v2
 
-_Last updated: 2026-12-09 _
+_Last updated: 2026-12-13_
 
 <!--
 Only draw flows where several parts talk to each other and the order matters
