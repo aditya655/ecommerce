@@ -22,29 +22,152 @@ All run with Vitest + React Testing Library in jsdom (`vitest.config.js`).
 | `src/pages/home/Product.test.jsx` | Integration | `Product` component shows the product's details, and clicking Add to Cart adds it to the cart |
 | `src/pages/home/HomePage.test.jsx` | Integration | `HomePage` loads and displays the list of products |
 
+## Shared test helpers
+<!-- Code that many test files reuse, so each test stays short. -->
+- **Test data:** `createUser({ verified?: boolean })` inserts a user into the test database and returns it with its plain password; `loginAs(user)` logs in through Supertest and returns the session cookie.
+- **Fake email service:** in tests, emails aren't really sent. The fake records each message so a test can read the link out of it.
+- **`renderWithProviders(<Page />, { user })`:** renders a React component with the router, the logged-in user (or a guest) and the theme already set up, so component tests don't repeat that setup.
+- **Fake clock:** Vitest's `vi.useFakeTimers()` controls "now" in tests about expiry and lockout. The server works out times in JavaScript, not with Postgres's `now()`, so the fake clock affects them.
+
 ## Test cases (v2)
 <!-- Every acceptance criterion (AC-#) gets at least one test. Include failure cases. -->
 Each test's Level decides its tool (see Approach):
 
 - **Unit:** Vitest
-- **Integration (React components):** Vitest + React Testing Library in jsdom
-- **Integration (Express routes + database):** Vitest + Supertest against a separate test PostgreSQL database, reset before each test
+- **Integration (React):** Vitest + React Testing Library in jsdom, with API calls mocked
+- **Integration (API):** Vitest + Supertest against a separate test PostgreSQL database, reset before each test
 - **E2E:** Playwright against the full app (React + Express + test database)
+
+Sections follow the epics in 02-user-stories.md. Test IDs follow the story: TC-1.2 is the second test for US-1, so new tests can be added without renumbering. Checks that apply to many routes or pages are written once, in [Shared checks](#shared-checks) below, instead of being repeated in every section.
+
+### Account: sign up and verify email (US-1, US-2)
 
 | ID | Covers | Level | What it does | Expected |
 |---|---|---|---|---|
-| TC-1 | AC- | | | |
-| TC-2 | AC- | | | |
+| TC-1.1 | AC-1.1 | Integration (API) | POST /api/signup with a name, a new email and an 8-character password | 201 and a session cookie; one `users` row with `email_verified = false` |
+| TC-1.2 | AC-1.1 | Integration (React) | Fill in the sign-up form and submit | Header shows the Account menu and "Check your email to verify" |
+| TC-1.3 | AC-1.2 | Integration (API) | Sign up twice with the same email | Second call returns 409 "An account with this email already exists"; still only one `users` row |
+| TC-1.4 | AC-1.3, AC-1.4 | Unit | Run the password and email checks on `"1234567"`, `"12345678"`, `"bob@"`, `"bobgmail.com"`, `"bob@gmail.com"` | Only `"12345678"` and `"bob@gmail.com"` pass |
+| TC-1.5 | AC-1.3, AC-1.4 | Integration (API) | POST /api/signup directly (skipping the form) with a 7-character password, then with email `"bob@"` | Both return 400 naming the rule; no `users` row |
+| TC-1.6 | AC-1.3, AC-1.4 | Integration (React) | Submit the form with a 7-character password, then with email `"bob@"` | Error next to that field; no request sent |
+| TC-2.1 | AC-2.1 | Integration (API) | Sign up, read the link from the fake email service, POST /api/verify-email with its token | 200; `email_verified = true`; token's `used_at` is set |
+| TC-2.2 | AC-2.2 | Integration (API) | Use the same link twice; then use a made-up token | Both return 400 "This link is no longer valid" (expiry is NT-5) |
+| TC-2.3 | AC-2.2 | Integration (React) | Verify page gets a 400 back | Shows "This link is no longer valid" and a "Send a new link" button |
+| TC-2.4 | AC-2.3 | Integration (API) | Unverified user with items in the cart calls POST /api/orders | 403 "Please verify your email first"; no `orders` row; cart unchanged |
+| TC-2.5 | AC-1.1, AC-2.1, AC-6.2 | E2E | Sign up → open the verification link → add an item → place the order | Order appears on the Orders page |
+
+### Login: log in, log out, reset password, log out everywhere (US-3, US-4, US-5)
+<!-- Cover AC-3.1 to AC-3.3, AC-4.1 to AC-4.4, AC-5.1, AC-5.2. Lockout is NT-1 to NT-4. -->
+
+| ID | Covers | Level | What it does | Expected |
+|---|---|---|---|---|
+| TC-3.1 | AC-3. | | | |
+
+### Cart and checkout (US-6, US-7 cart)
+<!-- Cover AC-6.1 to AC-6.3, AC-7.1, AC-7.3. -->
+
+| ID | Covers | Level | What it does | Expected |
+|---|---|---|---|---|
+| TC-6.1 | AC-6. | | | |
+
+### Orders: history, emails, cancelling, tracking (US-7 orders, US-8, US-9)
+<!-- Cover AC-7.2, AC-8.1, AC-8.2, AC-9.1 to AC-9.4. Tracking (FR-14) is v1 behavior: add one test that the tracking page still works with orders from the database. -->
+
+| ID | Covers | Level | What it does | Expected |
+|---|---|---|---|---|
+| TC-7.1 | AC-7. | | | |
+
+### Profile (US-10, US-11)
+<!-- Cover AC-10.1, AC-10.2, AC-11.1 to AC-11.4. -->
+
+| ID | Covers | Level | What it does | Expected |
+|---|---|---|---|---|
+| TC-10.1 | AC-10. | | | |
+
+### Settings (US-12 to US-15)
+<!-- Cover AC-12.1 to AC-12.4, AC-13.1 to AC-13.3, AC-14.1 to AC-14.3, AC-15.1 to AC-15.4. -->
+
+| ID | Covers | Level | What it does | Expected |
+|---|---|---|---|---|
+| TC-12.1 | AC-12. | | | |
+
+## Shared checks
+<!-- One test written once and run against a list of routes or pages (Vitest's it.each), so a new route only needs adding to the list. -->
+Security checks belong to the server, so most of these are API tests: React can hide a button, but only the server can refuse a request.
+
+### SC-1: Routes that need login refuse guests (NFR-6)
+- **Level:** Integration (API), one `it.each` over the list
+- **Runs against:** every route that needs a session: POST /api/logout-all, /api/account/change-email, /api/account/change-password, /api/orders, /api/orders/:id/cancel, and the cart, profile, address and settings routes as they're added
+- **Steps:** call each route with no cookie, then with the cookie of a session that has expired (fake clock + 7 days)
+- **Expected:** 401 every time, and nothing in the database changes
+
+### SC-2: Nobody can read or change someone else's data
+- **Level:** Integration (API), one `it.each` over the list
+- **Runs against:** every route that takes an ID: orders, order cancel, tracking, cart items, addresses
+- **Steps:** `createUser` twice (A and B); B creates the item; A requests it by its ID
+- **Expected:** 404 "not found" (not 403, so A can't even tell it exists), and B's data is unchanged
+
+### SC-3: Pages that need login send guests to the login page
+- **Level:** Integration (React), one `it.each` over the list
+- **Runs against:** Orders, Profile, Settings
+- **Steps:** `renderWithProviders` each page as a guest
+- **Expected:** redirected to the login page
+
+### SC-4: Passwords and tokens are stored only as hashes (NFR-1)
+- **Level:** Integration (API)
+- **Runs against:** sign up, reset password, change password (password hashes); login (session token); verify, reset and change email links (link tokens)
+- **Steps:** do each action, then read the row straight from the test database
+- **Expected:** the stored value is not the plain password or token; the password hash starts with `$2` (bcrypt) or `$argon2`
+
+### SC-5: The server rejects bad input even without the form (NFR-7)
+- **Level:** Integration (API), one `it.each` over the list
+- **Runs against:** every route that takes a body
+- **Steps:** send missing fields, wrong types (a number where text is expected) and SQL-looking text such as `' OR 1=1 --`
+- **Expected:** 400 for missing or wrong fields; SQL-looking text is stored as plain text or rejected, never run
+
+### SC-6: No duplicates where the data must be unique
+- **Level:** Integration (API)
+- **Runs against:** sign up and change email (one account per email), adding the same product to the cart twice (one row, quantity goes up), setting a default address (only one default)
+- **Steps:** do the action twice
+- **Expected:** still one row (or one default), and a clear message where the user did something wrong
 
 ## Non-functional checks
-<!-- How you'll verify key NFRs, e.g. password is hashed in the DB, dark mode has readable contrast. -->
-| ID | Covers | How to check |
-|---|---|---|
-| NT-1 | NFR-3 | Integration (Supertest + test DB, fake clock; set the IP with the `X-Forwarded-For` header, which needs `trust proxy` on): from IP A, POST /api/login with a wrong password 5 times within 15 minutes. The 5th returns 401; the 6th returns 429 "Too many attempts. Try again in 15 minutes." even with the correct password. Move the clock forward 15 minutes: the correct password returns 200 and IP A's `login_lockouts` row is gone. |
-| NT-2 | NFR-3 | Integration: while IP A is locked, the same account logs in from IP B with the correct password → 200 (the lock is per IP, so nobody can lock out someone else's account). 5 failures from one IP across 5 different emails, including ones with no account, also lock that IP. |
-| NT-3 | NFR-3 | Integration: 4 wrong passwords, then 1 correct (200), then 4 more wrong → still 401, not locked (a successful login resets the count). Also: 4 wrong, wait 16 minutes, 1 wrong → not locked (window expired). |
-| NT-4 | NFR-3 | Integration: lock IP A, then complete a password reset from IP A → logging in from IP A with the new password returns 200 straight away, without waiting 15 minutes. |
-| NT-5 | NFR-17 | Integration (fake clock): create a verify email, reset password and change email link. Each works at 59 minutes and returns 400 "This link is no longer valid" at 61 minutes. Each works once, then returns the same 400. |
+<!-- How you'll verify key NFRs that aren't covered by a shared check above. -->
+
+### NT-1: Login lock starts and ends (NFR-3)
+- **Level:** Integration (API), fake clock. Set the IP with the `X-Forwarded-For` header, which needs `trust proxy` on.
+- **Steps:**
+  1. From IP A, log in with a wrong password 5 times within 15 minutes.
+  2. Try again from IP A with the correct password.
+  3. Move the clock forward 15 minutes and try again.
+- **Expected:** the 5th attempt gets 401; step 2 gets 429 "Too many attempts. Try again in 15 minutes."; step 3 gets 200 and IP A's `login_lockouts` row is gone.
+
+### NT-2: The lock is per IP, not per account (NFR-3)
+- **Level:** Integration (API)
+- **Steps:**
+  1. Lock IP A, then log in to the same account from IP B with the correct password.
+  2. From a new IP, fail 5 times using 5 different emails, including some with no account.
+- **Expected:** step 1 gets 200, so nobody can lock out someone else's account; step 2 locks that IP.
+
+### NT-3: The count starts over (NFR-3)
+- **Level:** Integration (API), fake clock
+- **Steps:**
+  1. 4 wrong passwords, 1 correct, then 4 more wrong.
+  2. 4 wrong passwords, wait 16 minutes, then 1 more wrong.
+- **Expected:** never locked in either case: a successful login resets the count, and so does the 15-minute window running out.
+
+### NT-4: A password reset clears the lock (NFR-3)
+- **Level:** Integration (API)
+- **Steps:** lock IP A, then complete a password reset from IP A and log in with the new password.
+- **Expected:** 200 straight away, without waiting 15 minutes.
+
+### NT-5: Emailed links expire after 1 hour and work once (NFR-17)
+- **Level:** Integration (API), fake clock
+- **Steps:**
+  1. Create a verify email, reset password and change email link; use each at 59 minutes.
+  2. Create fresh ones and use each at 61 minutes.
+  3. Use a link from step 1 a second time.
+- **Expected:** step 1 works; steps 2 and 3 return 400 "This link is no longer valid".
 
 ## Done when
 -
