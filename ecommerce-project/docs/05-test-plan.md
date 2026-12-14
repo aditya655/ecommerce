@@ -147,9 +147,26 @@ Also covered elsewhere: guests placing an order are sent to log in (TC-6.4); gue
 
 <!-- Cover AC-10.1, AC-10.2, AC-11.1 to AC-11.4. -->
 
-| ID | Covers | Level | What it does | Expected |
-|---|---|---|---|---|
-| TC-10.1 | AC-10. | | | |
+The profile page holds name, phone and saved addresses. Email and password are changed in Settings.
+
+| ID      | Covers               | Level               | What it does                                                                                       | Expected                                                                                  |
+| ------- | -------------------- | ------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| TC-10.1 | AC-10.1              | Integration (React) | Logged in, open the Account menu and click Profile (API returns the user's details)               | Profile page opens and shows their first name, last name, phone and saved addresses     |
+| TC-10.2 | AC-10.1              | Integration (API)   | Update first name, last name and phone                                                             | 200; the `users` row has the new values; loading the profile again returns them         |
+| TC-10.3 | AC-10.1              | Integration (React) | Change the name and click Save (API returns 200)                                                   | Shows "Profile updated" and the new name                                                  |
+| TC-10.4 | AC-10.2              | Integration (API)   | Send an empty first name, then the phone `"123abc"`                                                | 400 naming the field each time; the `users` row is unchanged                             |
+| TC-10.5 | AC-10.2              | Integration (React) | Clear the name field and click Save                                                                | Error next to the name field; no request sent                                            |
+| TC-11.1 | AC-11.1              | Integration (API)   | Add an address with every required field                                                           | 201; one new `addresses` row for that user                                               |
+| TC-11.2 | AC-11.1              | Integration (React) | Fill in the address form and click Save (API returns 201)                                          | The address appears in the list                                                           |
+| TC-11.3 | AC-11.2              | Integration (API)   | Add two addresses, then mark the second as default                                                 | Only the second has `is_default = true`                                                   |
+| TC-11.4 | AC-11.2              | Integration (React) | Open checkout with two saved addresses (API says the second is default)                           | The second address is pre-selected                                                        |
+| TC-11.5 | AC-11.3              | Integration (API)   | Add an address with no city, then one with no postal code                                          | 400 naming the field each time; no `addresses` row                                       |
+| TC-11.6 | AC-11.3              | Integration (React) | Leave the city empty and click Save                                                                | Error next to the city field; no request sent                                            |
+| TC-11.7 | AC-11.4              | Integration (API)   | Edit one saved address, then delete another                                                        | The edited row has the new values; the deleted row is gone                               |
+| TC-11.8 | AC-11.4              | Integration (React) | Edit an address, then delete one (API returns success)                                             | The list updates right away, without a reload                                            |
+| TC-11.9 | Schema decision      | Integration (API)   | Place an order to a saved address, then edit and delete that address                              | The order's `ship_*` fields are unchanged (orders copy the address)                      |
+
+Also covered elsewhere: guests opening Profile are sent to log in (SC-3); guests on the profile and address routes (SC-1); someone else's addresses (SC-2); only one default address (SC-6).
 
 ### Settings (US-12 to US-15)
 
