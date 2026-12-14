@@ -50,19 +50,23 @@ Sections follow the epics in 02-user-stories.md. Test IDs follow the story: TC-1
 
 ### Account: sign up and verify email (US-1, US-2)
 
-| ID | Covers | Level | What it does | Expected |
-|---|---|---|---|---|
-| TC-1.1 | AC-1.1 | Integration (API) | POST /api/signup with a name, a new email and an 8-character password | 201 and a session cookie; one `users` row with `email_verified = false` |
-| TC-1.2 | AC-1.1 | Integration (React) | Fill in the sign-up form and submit | Header shows the Account menu and "Check your email to verify" |
-| TC-1.3 | AC-1.2 | Integration (API) | Sign up twice with the same email | Second call returns 409 "An account with this email already exists"; still only one `users` row |
-| TC-1.4 | AC-1.3, AC-1.4 | Unit | Run the password and email checks on `"1234567"`, `"12345678"`, `"bob@"`, `"bobgmail.com"`, `"bob@gmail.com"` | Only `"12345678"` and `"bob@gmail.com"` pass |
-| TC-1.5 | AC-1.3, AC-1.4 | Integration (API) | POST /api/signup directly (skipping the form) with a 7-character password, then with email `"bob@"` | Both return 400 naming the rule; no `users` row |
-| TC-1.6 | AC-1.3, AC-1.4 | Integration (React) | Submit the form with a 7-character password, then with email `"bob@"` | Error next to that field; no request sent |
-| TC-2.1 | AC-2.1 | Integration (API) | Sign up, read the link from the fake email service, POST /api/verify-email with its token | 200; `email_verified = true`; token's `used_at` is set |
-| TC-2.2 | AC-2.2 | Integration (API) | Use the same link twice; then use a made-up token | Both return 400 "This link is no longer valid" (expiry is NT-5) |
-| TC-2.3 | AC-2.2 | Integration (React) | Verify page gets a 400 back | Shows "This link is no longer valid" and a "Send a new link" button |
-| TC-2.4 | AC-2.3 | Integration (API) | Unverified user with items in the cart calls POST /api/orders | 403 "Please verify your email first"; no `orders` row; cart unchanged |
-| TC-2.5 | AC-1.1, AC-2.1, AC-6.2 | E2E | Sign up → open the verification link → add an item → place the order | Order appears on the Orders page |
+| ID     | Covers                 | Level               | What it does                                                                                                  | Expected                                                                                        |
+| ------ | ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| TC-1.1 | AC-1.1                 | Integration (API)   | POST /api/signup with a name, a new email and an 8-character password                                         | 201 and a session cookie; one `users` row with `email_verified = false`                         |
+| TC-1.2 | AC-1.1                 | Integration (React) | Fill in the sign-up form and submit                                                                           | Header shows the Account menu and "Check your email to verify"                                  |
+| TC-1.3 | AC-1.2                 | Integration (API)   | Sign up twice with the same email                                                                             | Second call returns 409 "An account with this email already exists"; still only one `users` row |
+| TC-1.4 | AC-1.3, AC-1.4         | Unit                | Run the password and email checks on `"1234567"`, `"12345678"`, `"bob@"`, `"bobgmail.com"`, `"bob@gmail.com"` | Only `"12345678"` and `"bob@gmail.com"` pass                                                    |
+| TC-1.5 | AC-1.3, AC-1.4         | Integration (API)   | POST /api/signup directly (skipping the form) with a 7-character password, then with email `"bob@"`           | Both return 400 naming the rule; no `users` row                                                 |
+| TC-1.6 | AC-1.3, AC-1.4         | Integration (React) | Submit the form with a 7-character password, then with email `"bob@"`                                         | Error next to that field; no request sent                                                       |
+| TC-2.1 | AC-2.1                 | Integration (API)   | Sign up, read the link from the fake email service, POST /api/verify-email with its token                     | 200; `email_verified = true`; token's `used_at` is set                                          |
+| TC-2.2 | AC-2.2                 | Integration (API)   | Use the same link twice; then use a made-up token                                                             | Both return 400 "This link is no longer valid" (expiry is NT-5)                                 |
+| TC-2.3 | AC-2.2                 | Integration (React) | Verify page gets a 400 back                                                                                   | Shows "This link is no longer valid" and a "Send a new link" button                             |
+| TC-2.4 | AC-2.3                 | Integration (API)   | Unverified user with items in the cart calls POST /api/orders                                                 | 403 "Please verify your email first"; no `orders` row; cart unchanged                           |
+| TC-2.5 | AC-1.1, AC-2.1, AC-6.2 | E2E                 | Sign up → open the verification link → add an item → place the order                                          | Order appears on the Orders page                                                                |
+| TC-2.6 | AC-2.2, NFR-24          | Integration (API)   | Unverified user: `loginAs(user)`, POST /api/resend-verification                                                | 200; a new link is recorded by the fake email service; the old link now gets 400, the new one works |
+| TC-2.7 | Resend link diagram    | Integration (API)   | Ask for a new link twice within a minute; move the fake clock forward 61 seconds and ask again                | Second call gets 429 and no email is sent; the third gets 200                                  |
+| TC-2.8 | Resend link diagram    | Integration (API)   | Already-verified user asks for a new link                                                                      | 400 "Your email is already verified"; no email sent                                            |
+| TC-2.9 | AC-2.2                 | Integration (React) | Click "Send a new link" (API returns 200)                                                                      | Shows "We've sent a new link to your email"                                                    |
 
 ### Login: log in, log out, reset password, log out everywhere (US-3, US-4, US-5)
 
