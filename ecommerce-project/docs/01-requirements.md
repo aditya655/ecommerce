@@ -3,6 +3,7 @@
 | Version | Date | Author | Notes |
 |---|---|---|---|
 | 0.1 | 2026-12-02 | Aditya Duggirala | First draft |
+| 0.2 | 2026-12-14 | Aditya Duggirala | TypeScript conversion covers the backend; shared data shapes (NFR-26) |
 
 ## 1. Purpose
 <!-- 1–2 sentences: what does this document cover, and who will read it? -->
@@ -12,7 +13,7 @@ It is intended for the developer building v2 and for anyone reviewing the projec
 ## 2. Scope
 ### In scope
 <!-- What this version includes (TypeScript conversion, login, etc.) -->
-- Convert the existing JavaScript codebase to TypeScript
+- Convert the existing JavaScript codebase, both the React frontend and the Express backend, to TypeScript
 - User accounts: sign up, log in, and log out
 - Profile page (view and edit account details)
 - Settings page, including a light/dark mode preference
@@ -38,6 +39,7 @@ It is intended for the developer building v2 and for anyone reviewing the projec
 | HTTPS | Encrypted connection between the browser and the server|
 | Session| How the app remembers a user is logged in between page loads|
 | Dark mode| An alternate color theme with a dark background | 
+| Schema (Zod) | A description of the shape some data must have (which fields, which types, which rules). The app checks real data against it while running, and TypeScript makes its types from it |
 
 
 ## 4. Business requirement
@@ -117,13 +119,14 @@ This helps the business keep returning customers and builds trust in the store.
 - NFR-23 (Performance): Verification, password reset and order confirmation emails are handed to the email service within 10 seconds of the action, and usually arrive within 1 minute.
 - NFR-24 (Reliability): If an email fails to send, the shopper's action still succeeds, the failure is logged, and the shopper can request the link again with a "Resend" button.
 - NFR-25 (Security): Order cancellation is checked on the server, so an order that has already shipped can't be cancelled even if the page is out of date.
+- NFR-26 (Maintainability): Each shape of data sent between the browser and the server (request bodies and API responses) is defined once and shared by both sides, and is checked while the app runs: the server rejects requests that don't match, and the frontend detects responses that don't match. Changing a shape in one place updates both sides.
 
 
 ## 7. Assumptions & constraints
 <!-- What are you assuming is true? What limits do you have (time, budget, tools)? -->
 - Solo developer working about 3 project blocks a week (Mon/Wed/Fri afternoons), alongside job prep.
 - Budget: as close to $0 as possible; hosting and email services must have a free tier or cost only a few dollars a month.
-- Stack is fixed: React + TypeScript front end, Node/Express API, PostgreSQL database, hosted on AWS.
+- Stack is fixed: React + TypeScript front end, Node/Express + TypeScript API, PostgreSQL database queried with `pg` and parameterized SQL (no ORM; v1's Sequelize and SQLite are removed), Zod schemas shared by the front end and API, hosted on AWS.
 - This is a portfolio project: no real customers, payments or shipping. Product data is demo data.
 - The v1 features (FR-1 to FR-14) keep working throughout the v2 work.
 - I'm learning React, TypeScript, JavaScript, HTML, CSS, AWS and PostgreSQL as I build, so tasks may take longer than estimated.
@@ -137,4 +140,4 @@ This helps the business keep returning customers and builds trust in the store.
 - Where should PostgreSQL run: Amazon RDS (cost?) or a free hosted option?
 - Which email service for password reset and order emails (Resend, Amazon SES, other)?
 - How does an order move from "preparing" to "shipped" in a demo with no real shipping? Time-based, or a manual switch?
-- Convert all of v1 to TypeScript before starting v2 features, or convert as I go?
+- ~~Convert all of v1 to TypeScript before starting v2 features, or convert as I go?~~ Decided: file by file, frontend and backend, before the new v2 routes are written. See 06-typescript-migration.md.

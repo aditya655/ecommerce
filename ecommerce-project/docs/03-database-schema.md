@@ -270,6 +270,7 @@ _One row = one IP address with recent failed logins (no link to `users`)_
 One line each: the choice and why.
 -->
 
+- The backend talks to PostgreSQL with `pg` and parameterized SQL, not an ORM. v1's Sequelize models and SQLite database are removed in v2. Writing the SQL directly is how I learn it, and it uses PostgreSQL features like `ON CONFLICT` and partial unique indexes as they are, without going through an ORM. Parameters, never string building, keep it safe from SQL injection (NFR-7).
 - Orders copy the shipping address instead of linking to `addresses`, so editing or deleting a saved address never changes past orders.
 - Sessions and auth tokens store only a hash of the token, so a leaked database can't be used to log in.
 - One `auth_tokens` table with a `purpose` column covers verify email, reset password and change email, because all three work the same way.
@@ -282,3 +283,4 @@ One line each: the choice and why.
 - Status lives on `order_items`, not `orders`, because items in one order can ship separately.
 - An account can't be deleted while any of its order items are still preparing or shipped, so nobody loses track of a package in transit.
 - Deleting an account deletes everything tied to it, including past orders (`ON DELETE CASCADE` on every `user_id`), for privacy: no personal data is kept after deletion.
+- What the API sends and accepts is described by Zod schemas in `shared/schemas/` (NFR-26), not by these tables directly. The API never sends some columns (`password_hash`, token hashes) and adds others (a cart item with its product), so a schema matches the API's shape, not a row. When a column the API uses is added or renamed here, its schema changes in the same PR, and SC-7 in 05-test-plan.md catches one that was missed.

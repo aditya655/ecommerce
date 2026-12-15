@@ -9,6 +9,8 @@ Mermaid:  ->> request,  -->> response,  alt/else = success vs. failure.
 
 -->
 
+**Checks in these flows:** every "check" step on the Browser and every "re-check" or "check" of a request body on the Server uses the same Zod schema from `shared/schemas/` (NFR-26). For example, the sign-up schema holds the email format and the 8-character password rule, so the form and the server can't disagree. The server's check returns 400 naming each failing field. Checks that need the database (does the email exist, is the token still valid) are separate steps after it.
+
 ## Flow: Create account
 
 **Covers:** US-1, US-2 · **Tests:** TC-1.1 to TC-1.6, TC-2.5, SC-4
