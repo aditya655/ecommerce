@@ -8,7 +8,7 @@ _Last updated: 2026-12-14_
 
 | Level       | What it checks                                              | Tool                                                                                                                        | Example in this app                                                             |
 | ----------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Unit        | One function or component in isolation                      | Vitest                                                                                                                      | `formatMoney`, password length and email format checks, order total calculation |
+| Unit        | One function or component in isolation                      | Vitest                                                                                                                      | `formatMoney`, the shared Zod schemas (password length, email format), order total calculation |
 | Integration | Pieces working together (component + state, API + database) | Vitest + React Testing Library (jsdom) for components; Vitest + Supertest against a test PostgreSQL database for API routes | Login form shows an error; POST /api/login with a wrong password returns 401    |
 | End-to-end  | The whole app in a real browser, like a user                | Playwright                                                                                                                  | Sign up → verify email → place order                                            |
 
@@ -17,7 +17,7 @@ _Last updated: 2026-12-14_
 **Where tests run:**
 
 - **Locally**, while working: `npm test` runs the Vitest tests; Playwright runs the E2E tests.
-- **GitHub Actions**, on every push and every pull request: type check, lint, Vitest and Playwright all run. A PostgreSQL service container gives each run its own empty test database. A pull request is only merged when every check is green, so `main` always passes.
+- **GitHub Actions**, on every push and every pull request: type check (frontend and backend), lint, Vitest and Playwright all run. A PostgreSQL service container gives each run its own empty test database. A pull request is only merged when every check is green, so `main` always passes.
 
 ## Existing tests (v1)
 
@@ -31,12 +31,25 @@ All run with Vitest + React Testing Library in jsdom (`vitest.config.js`).
 | `src/pages/home/Product.test.jsx`  | Integration | `Product` component shows the product's details, and clicking Add to Cart adds it to the cart |
 | `src/pages/home/HomePage.test.jsx` | Integration | `HomePage` loads and displays the list of products                                            |
 
+These become `.ts` / `.tsx` during the TypeScript migration (06-typescript-migration.md) and must keep passing.
+
+### RG-1: v1 smoke test (written before the TypeScript migration)
+
+Checkout, Orders and tracking have no tests, so converting them could break something without any test noticing. This one test is the safety net. It's written and passing on the JavaScript version first, then run after every migration step.
+
+- **Level:** E2E (Playwright)
+- **Covers:** FR-1 to FR-14 (v1), and the assumption in 01-requirements.md that v1 keeps working throughout v2
+- **Steps:** open the homepage → search for a product → add 2 of it to the cart → open checkout → change the delivery option → place the order → find it on the Orders page → open its tracking page
+- **Expected:** every step shows what v1 shows today: the header cart count goes to 2, the payment summary updates with the delivery option, the order appears with its total, and tracking shows the item and quantity
+
 ## Shared test helpers
 
 <!-- Code that many test files reuse, so each test stays short. -->
 
 - **Test data:** `createUser({ verified?: boolean })` inserts a user into the test database and returns it with its plain password; `loginAs(user)` logs in through Supertest and returns the session cookie.
 - **Fake email service:** in tests, emails aren't really sent. The fake records each message so a test can read the link out of it.
+- **Test data builders:** `makeProduct()`, `makeCartItem()`, `makeOrder()` and so on return a valid object of the shared type (for example `Product`), and take overrides: `makeProduct({ priceCents: 0 })`. Mock data is built with them instead of written by hand, so a mock missing a field or using an old field name is a type error, not a test that passes against data the real API never sends.
+- **Typed axios mock:** `vi.mock('axios')` plus `vi.mocked(axios.get)`, so the mocked calls and the data they return are type checked in `.ts` tests.
 - **`renderWithProviders(<Page />, { user })`:** renders a React component with the router, the logged-in user (or a guest) and the theme already set up, so component tests don't repeat that setup.
 - **Fake clock:** Vitest's `vi.useFakeTimers()` controls "now" in tests about expiry and lockout. The server works out times in JavaScript, not with Postgres's `now()`, so the fake clock affects them.
 
@@ -60,7 +73,7 @@ Sections follow the epics in 02-user-stories.md. Test IDs follow the story: TC-1
 | TC-1.1 | AC-1.1                 | Integration (API)   | POST /api/signup with a name, a new email and an 8-character password                                         | 201 and a session cookie; one `users` row with `email_verified = false`                         |
 | TC-1.2 | AC-1.1                 | Integration (React) | Fill in the sign-up form and submit                                                                           | Header shows the Account menu and "Check your email to verify"                                  |
 | TC-1.3 | AC-1.2                 | Integration (API)   | Sign up twice with the same email                                                                             | Second call returns 409 "An account with this email already exists"; still only one `users` row |
-| TC-1.4 | AC-1.3, AC-1.4         | Unit                | Run the password and email checks on `"1234567"`, `"12345678"`, `"bob@"`, `"bobgmail.com"`, `"bob@gmail.com"` | Only `"12345678"` and `"bob@gmail.com"` pass                                                    |
+| TC-1.4 | AC-1.3, AC-1.4         | Unit                | Run the sign-up schema's password and email checks on `"1234567"`, `"12345678"`, `"bob@"`, `"bobgmail.com"`, `"bob@gmail.com"` | Only `"12345678"` and `"bob@gmail.com"` pass                                                    |
 | TC-1.5 | AC-1.3, AC-1.4         | Integration (API)   | POST /api/signup directly (skipping the form) with a 7-character password, then with email `"bob@"`           | Both return 400 naming the rule; no `users` row                                                 |
 | TC-1.6 | AC-1.3, AC-1.4         | Integration (React) | Submit the form with a 7-character password, then with email `"bob@"`                                         | Error next to that field; no request sent                                                       |
 | TC-2.1 | AC-2.1                 | Integration (API)   | Sign up, read the link from the fake email service, POST /api/verify-email with its token                     | 200; `email_verified = true`; token's `used_at` is set                                          |
@@ -241,9 +254,9 @@ Security checks belong to the server, so most of these are API tests: React can 
 ### SC-5: The server rejects bad input even without the form (NFR-7)
 
 - **Level:** Integration (API), one `it.each` over the list
-- **Runs against:** every route that takes a body
-- **Steps:** send missing fields, wrong types (a number where text is expected) and SQL-looking text such as `' OR 1=1 --`
-- **Expected:** 400 for missing or wrong fields; SQL-looking text is stored as plain text or rejected, never run
+- **Runs against:** every route that takes a body (each validates it with its Zod schema from `shared/schemas/`)
+- **Steps:** send missing fields, wrong types (a number where text is expected), extra fields that aren't in the schema, and SQL-looking text such as `' OR 1=1 --`
+- **Expected:** 400 for missing or wrong fields, and the response names each failing field (so the form can show it next to the field, NFR-22); extra fields are dropped, never saved; SQL-looking text is stored as plain text or rejected, never run
 
 ### SC-6: No duplicates where the data must be unique
 
@@ -251,6 +264,15 @@ Security checks belong to the server, so most of these are API tests: React can 
 - **Runs against:** sign up and change email (one account per email), adding the same product to the cart twice (one row, quantity goes up), setting a default address (only one default)
 - **Steps:** do the action twice
 - **Expected:** still one row (or one default), and a clear message where the user did something wrong
+
+### SC-7: API responses match their shared schemas
+
+TypeScript only checks code, not the data the server really sends. This check catches the backend and the shared schemas drifting apart, for example a route that renames a field.
+
+- **Level:** Integration (API), one `it.each` over the list
+- **Runs against:** every GET route the frontend calls, each paired with its schema: products, delivery options, cart items, payment summary, orders, one order, and the v2 routes as they're added (profile, addresses, …)
+- **Steps:** `loginAs(user)` with a cart, an address and an order, call each route, and parse the body with its schema (`schema.safeParse(res.body)`)
+- **Expected:** every parse succeeds
 
 ## Non-functional checks
 
@@ -339,7 +361,7 @@ Security checks belong to the server, so most of these are API tests: React can 
 
 - [ ] Every test case (TC), shared check (SC) and automated non-functional check (NT-1 to NT-11) is written and passes.
 - [ ] Every acceptance criterion in 02-user-stories.md has at least one passing test, and every story's **Tests:** line lists them.
-- [ ] The v1 tests still pass.
+- [ ] The v1 tests and RG-1 still pass.
 - [ ] Type check (TypeScript strict mode) and lint pass with no errors (NFR-15).
 - [ ] The E2E tests pass in Chromium, Firefox and WebKit, and at 375px wide (NT-11).
 - [ ] No test is skipped (`.skip`) or limited with `.only`, and none is marked blocked in this plan.
