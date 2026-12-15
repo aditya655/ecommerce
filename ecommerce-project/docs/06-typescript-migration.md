@@ -27,7 +27,7 @@ Convert the frontend (React) and the backend (Express) from JavaScript to TypeSc
 - Express server, all JavaScript, no TypeScript set up: `server.js`, `routes/` (products, deliveryOptions, cartItems, paymentSummary, orders, reset)
 - Data goes through Sequelize models (`models/`) into SQLite, with starting data in `defaultData/`
 - No tests, and request bodies aren't validated
-- v2 moves the data to PostgreSQL with parameterized queries (03-database-schema.md, NFR-7), so the Sequelize models, SQLite setup and `defaultData/` are replaced, not converted
+- v2 replaces Sequelize and SQLite with PostgreSQL through `pg` and parameterized SQL, no ORM (see Decisions in 03-database-schema.md), so the Sequelize models, SQLite setup and `defaultData/` are replaced, not converted
 
 **Shared:** nothing yet. Zod is in `node_modules` only because another package depends on it.
 
