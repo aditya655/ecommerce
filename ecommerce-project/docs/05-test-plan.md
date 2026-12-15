@@ -251,7 +251,7 @@ Security checks belong to the server, so most of these are API tests: React can 
 - **Steps:** do each action, then read the row straight from the test database
 - **Expected:** the stored value is not the plain password or token; the password hash starts with `$2` (bcrypt) or `$argon2`
 
-### SC-5: The server rejects bad input even without the form (NFR-7)
+### SC-5: The server rejects bad input even without the form (NFR-7, NFR-26)
 
 - **Level:** Integration (API), one `it.each` over the list
 - **Runs against:** every route that takes a body (each validates it with its Zod schema from `shared/schemas/`)
@@ -265,7 +265,7 @@ Security checks belong to the server, so most of these are API tests: React can 
 - **Steps:** do the action twice
 - **Expected:** still one row (or one default), and a clear message where the user did something wrong
 
-### SC-7: API responses match their shared schemas
+### SC-7: API responses match their shared schemas (NFR-26)
 
 TypeScript only checks code, not the data the server really sends. This check catches the backend and the shared schemas drifting apart, for example a route that renames a field.
 
