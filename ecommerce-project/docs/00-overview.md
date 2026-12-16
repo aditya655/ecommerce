@@ -50,16 +50,16 @@ flowchart LR
 <!-- One row per layer: what you chose, and a few words on why. Link the ADR when there is one. -->
 | Layer | Choice | Why |
 |---|---|---|
-| Frontend | | |
-| Backend | | |
-| Database | | |
-| Database access | | |
-| Validation and shared types | | |
-| Auth (login, sessions) | | |
-| Email | | |
-| Hosting | | |
-| Testing | | |
-| CI | | |
+| Frontend | React + TypeScript (HTML and CSS), built with Vite | v1 was already React; TypeScript catches mistakes before users do (06) |
+| Backend | Node.js + Express + TypeScript | v1's API was already Express, and it's the same language as the frontend |
+| Database | PostgreSQL | The data is related (users, carts, orders), and the database itself enforces rules like one account per email (03) |
+| Database access | `pg` with parameterized SQL, no ORM | Writing the SQL directly is how I learn it; parameters prevent SQL injection (NFR-7, 03 Decisions) |
+| Validation and shared types | Zod schemas in `shared/` | Each data shape is defined once, for both sides, and checked while the app runs (NFR-26, 06) |
+| Auth (login, sessions) | My own: hashed passwords (bcrypt or argon2) and session tokens in httpOnly cookies | To learn how login works; meets NFR-1 and NFR-6 |
+| Email | TBD: Amazon SES or Resend | Open question in 01 §8 |
+| Hosting | AWS; which services is TBD | Fixed in 01; where PostgreSQL runs is an open question in 01 §8 |
+| Testing | Vitest, React Testing Library, Supertest, Playwright | Unit, integration and end-to-end tests (05) |
+| CI | GitHub Actions | Type check, lint and all tests on every push and pull request (05) |
 
 ## One request, end to end
 <!--
