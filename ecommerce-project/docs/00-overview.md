@@ -70,13 +70,30 @@ The full flows are in 04-sequence-diagrams.md.
 1.
 
 ## Repo layout
-<!-- What each top-level folder holds. -->
-| Folder | What's in it |
-|---|---|
-| `ecommerce-project/` | |
-| `ecommerce-project/docs/` | |
-| `ecommerce-backend/` | |
-| `shared/` (planned, see 06) | |
+<!-- The main folders and key files, and what kind of thing lives in each. Not every file: that goes out of date fast. -->
+```
+Ecommerce/
+├── package.json             # planned (06): npm workspace root, so both apps can import shared/
+├── README.md                # project summary and live site link
+├── ecommerce-project/       # frontend: React + TypeScript, built with Vite
+│   ├── src/
+│   │   ├── main.tsx, App.tsx    # app entry point and page routes
+│   │   ├── components/          # parts used on many pages (Header)
+│   │   ├── pages/               # one folder per page: home, checkout, orders, tracking (v2 adds login, profile, settings…)
+│   │   └── util/                # small helpers (formatMoney, search; v2 adds the getJson API helper)
+│   ├── docs/                # planning docs 00–07 (Markdown + Mermaid diagrams)
+│   ├── public/              # static files served as they are
+│   └── vite.config.ts, vitest.config.js, tsconfig*.json   # build, test and TypeScript settings
+├── ecommerce-backend/       # backend: Express API (JavaScript now, TypeScript in v2)
+│   ├── server.js            # starts the server and connects the routes
+│   ├── routes/              # one file per API area: products, cart items, orders, …
+│   ├── models/, defaultData/, backend/   # v1 Sequelize models, SQLite and starting data; replaced by pg + a seed script in v2
+│   └── images/              # product images
+├── shared/                  # planned (06): Zod schemas used by BOTH frontend and backend
+│   └── schemas/
+└── ecommerce-project-js/    # the v1 frontend in plain JavaScript, kept for reference (not changed in v2)
+```
+Tests sit next to the code they test (`Product.test.tsx` beside `Product.tsx`).
 
 ## Docs, in reading order
 | Doc | Read it for |
