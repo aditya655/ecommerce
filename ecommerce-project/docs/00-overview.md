@@ -108,4 +108,11 @@ Tests sit next to the code they test (`Product.test.tsx` beside `Product.tsx`).
 
 ## Open decisions
 <!-- Decisions this page depends on that aren't made yet. Link 01 §8 instead of repeating it; remove each one once it's decided (and point to its ADR). -->
--
+The full list is in [01 §8 Open questions](01-requirements.md#8-open-questions). The ones that affect this page:
+- **Hosting:** which AWS services run the app. v1 runs on Elastic Beanstalk (see README).
+- **Where PostgreSQL runs:** Amazon RDS, or a free hosted option.
+- **Email service:** Amazon SES or Resend.
+
+Also open, but not shown on this page: how an order moves from "preparing" to "shipped" in a demo with no real shipping (needed for Cancel order, US-9).
+
+01 §8 still lists "build login myself or use a library?", but every doc already assumes my own bcrypt + sessions, so it only needs marking as decided.
