@@ -8,7 +8,15 @@ and where to find the details. Details live in 01–07; this page links to them.
 
 ## What this is
 <!-- 2–3 sentences: what the app does, who it's for, and what v2 adds over v1. -->
-A demo online store where shoppers browse products, add them to a cart, place orders and track each item's delivery; guests can browse and fill a cart, but need an account to place an order. It's a portfolio project, so the products and orders are made up and no real money or shipping is involved. v1 kept the cart and orders only in the browser; v2 adds accounts (sign up, log in, email verification, password reset by email link) so the cart and orders follow the shopper to any device, plus a profile with saved addresses, settings (change password or email, light/dark mode, delete account, log out everywhere), order cancellation and order confirmation emails.
+A demo online store. Shoppers browse products, add them to a cart, place orders and track each item's delivery. Guests can browse and fill a cart, but need an account to place an order.
+
+It's a portfolio project: the products and orders are made up, and no real money or shipping is involved.
+
+v1 kept the cart and orders only in the browser. v2 adds:
+- **Accounts:** sign up, verify email, log in and out, reset a forgotten password by email link. The cart and orders follow the shopper to any device.
+- **Profile:** name, phone and saved shipping addresses.
+- **Settings:** change password or email, light/dark mode, delete account, log out of all devices.
+- **Orders:** cancel an order before it ships, and get a confirmation email.
 
 
 ## Architecture
