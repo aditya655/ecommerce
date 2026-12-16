@@ -61,13 +61,36 @@ flowchart LR
 | Testing | Vitest, React Testing Library, Supertest, Playwright | Unit, integration and end-to-end tests (05) |
 | CI | GitHub Actions | Type check, lint and all tests on every push and pull request (05) |
 
+## Main user journey
+<!-- What a shopper does across the whole site, in order. Details and failure cases are in 02-user-stories.md. -->
+1. **Arrive as a guest** on the homepage. Guests can browse, search and add to the cart.
+2. **Sign up** with name, email and password, then click the link emailed to verify the address (needed before ordering). A returning shopper **logs in** with email and password instead. Either way, any guest cart is merged into the account cart.
+3. **Add to cart:** pick a quantity (1–10 from the list, or "10+" to type 11–999) and click Add to Cart. The cart count in the header goes up.
+4. **Check out:** the cart icon opens the checkout page. Change quantities, remove items, pick a delivery option and a saved address, then click "Place your order". (A guest is asked to log in or sign up here.) A confirmation email is sent.
+5. **Orders page:** see past orders, cancel one while it's still preparing, or add an item to the cart again.
+6. **Track a package:** see an item's delivery date and a progress bar (preparing → shipped → delivered).
+7. **Profile:** edit name and phone, and add, edit or delete shipping addresses.
+8. **Settings:** change password or email, switch light/dark mode, log out of all devices, or delete the account.
+9. **Log out:** back to the homepage as a guest.
+
+Things that happen along the way:
+- Changing email and resetting a forgotten password also work through an emailed link. Links work once and expire after 1 hour.
+- A session lasts 7 days, then the shopper logs in again.
+- The cart, orders and settings are saved to the account, so the shopper sees the same things on any device.
+
 ## One request, end to end
 <!--
-Walk through one everyday action (for example, adding an item to the cart) in 4–6 numbered steps,
-from the click to the database and back. It shows how the boxes above work together.
+One everyday action, from the click to the database and back. It shows how the boxes above work together.
 The full flows are in 04-sequence-diagrams.md.
 -->
-1.
+A logged-in shopper clicks **Add to Cart** (the full flow is "Cart" in 04-sequence-diagrams.md):
+1. **Browser:** React sends `POST /api/cart-items` with `{ productId, quantity }` as JSON over HTTPS. The browser attaches the session cookie by itself.
+2. **Server, who is this?** Express hashes the token from the cookie and looks up the session in PostgreSQL to find the user. No valid session → 401.
+3. **Server, is the request valid?** The `addToCartSchema` from `shared/` checks the body. Bad or missing fields → 400 naming each one.
+4. **Database:** a parameterized SQL query adds the product to the user's cart, or raises its quantity if it's already there (`INSERT … ON CONFLICT … DO UPDATE`).
+5. **Back to the browser:** the server answers 200. React reloads the cart through `getJson`, which checks the response against `cartItemSchema`, and the header's cart count goes up.
+
+For a guest, none of this reaches the server: the item is saved in the browser (`localStorage`) and merged into the account cart when they log in.
 
 ## Repo layout
 <!-- The main folders and key files, and what kind of thing lives in each. Not every file: that goes out of date fast. -->
