@@ -98,13 +98,13 @@ Tests sit next to the code they test (`Product.test.tsx` beside `Product.tsx`).
 ## Docs, in reading order
 | Doc | Read it for |
 |---|---|
-| [01 Requirements](01-requirements.md) | |
-| [02 User stories](02-user-stories.md) | |
-| [03 Database schema](03-database-schema.md) | |
-| [04 Sequence diagrams](04-sequence-diagrams.md) | |
-| [05 Test plan](05-test-plan.md) | |
-| [06 TypeScript migration](06-typescript-migration.md) | |
-| [07 Feature spec template](07-feature-spec-TEMPLATE.md) | |
+| [01 Requirements](01-requirements.md) | What v2 does and doesn't include: scope, functional (FR) and non-functional (NFR) requirements, constraints, open questions |
+| [02 User stories](02-user-stories.md) | Each feature from the shopper's side (US), with acceptance criteria (AC) that say when it works |
+| [03 Database schema](03-database-schema.md) | The PostgreSQL tables, how they connect (ER diagram), and the decisions behind them |
+| [04 Sequence diagrams](04-sequence-diagrams.md) | Step by step, what the browser, server, database and email service do in each multi-step flow (sign up, log in, place order…) |
+| [05 Test plan](05-test-plan.md) | How every acceptance criterion and NFR is tested (TC, SC, NT IDs), with which tools, and when v2 testing is done |
+| [06 TypeScript migration](06-typescript-migration.md) | How the JavaScript code is converted to TypeScript: order of steps, shared Zod schemas, risks and rollback |
+| [07 Feature spec template](07-feature-spec-TEMPLATE.md) | A one-page template, copied once per feature just before building it |
 
 ## Open decisions
 <!-- Decisions this page depends on that aren't made yet. Link 01 §8 instead of repeating it; remove each one once it's decided (and point to its ADR). -->
