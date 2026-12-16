@@ -24,27 +24,37 @@ v1 kept the cart and orders only in the browser. v2 adds:
 <!--
 One box per part that runs separately, one arrow per way they talk.
 Label each arrow with what goes over it (HTTPS + JSON, SQL, an API call…).
-The boxes are below; add the arrows and replace each "?".
-Hosting isn't decided yet (01 §8): write "TBD" for now and come back to it.
-Mermaid flowchart: A --> B, or A -- "label" --> B.
+Replace each "TBD" once hosting, database location and email service are decided (01 §8).
+Mermaid flowchart: A -->|"label"| B is a solid arrow, A -.->|"label"| B a dotted one.
 -->
 
 ```mermaid
 flowchart LR
     User([Shopper])
     Browser["Browser<br/>React + TypeScript"]
-    Server["API server<br/>Express + TypeScript<br/>hosted on: ?"]
-    DB[("PostgreSQL<br/>hosted on: ?")]
-    Email["Email service<br/>?"]
+    Server["API server<br/>Express + TypeScript<br/>hosted on: AWS, TBD"]
+    DB[("PostgreSQL<br/>hosted on: TBD")]
+    Email["Email service<br/>TBD: SES or Resend"]
     Shared["shared/<br/>Zod schemas"]
 
-    %% Add the arrows here, for example:
-    %% User --> Browser
+    User -->|"clicks, types"| Browser
+    Browser -->|"HTTPS: page files, images<br/>and JSON API calls + session cookie"| Server
+    Server -->|"parameterized SQL (pg)"| DB
+    Server -->|"API call: send this email"| Email
+    Email -->|"verification, reset,<br/>order emails"| User
+    Shared -.->|"imported when built"| Browser
+    Shared -.->|"imported when built"| Server
 ```
 
 **Notes on the diagram**
 <!-- Anything the boxes don't show: where HTTPS ends, what runs in the browser vs. the server, why shared/ isn't a running part. -->
--
+- **Solid arrows** are requests while the app runs; each one starts where the work starts (the server asks the database, never the other way round). Every arrow also carries an answer back, which isn't drawn.
+- **One server, two jobs:** the Express server sends the built React app (HTML, JavaScript, CSS) and product images to the browser, and answers the JSON API calls. That's how v1 is deployed on Elastic Beanstalk too.
+- **In the browser:** React runs entirely here. The guest cart and a guest's theme are kept in `localStorage`, so they never reach the server until the guest logs in.
+- **The browser never talks to the database or the email service.** Everything goes through the server, which checks the session and the request first (NFR-6, NFR-7).
+- **`shared/` doesn't run on its own** (dotted arrows): its schemas are copied into both the frontend and the backend when they're built, so both check data with the same rules (NFR-26).
+- **HTTPS** covers the browser ↔ server arrow (NFR-5). Where exactly it's set up (on the server or in front of it) depends on the hosting decision.
+- **TBD boxes** get filled in once hosting, database location and email service are decided (see Open decisions).
 
 ## Tech stack
 <!-- One row per layer: what you chose, and a few words on why. Link the ADR when there is one. -->
