@@ -1,20 +1,22 @@
+// TODO (you): convert this file to CartItem.tsx (practice rep 2 of 3; 06-typescript-migration.md).
+// Reverted on purpose so you can practise. Use ProductsGrid.tsx and DeliveryOptions.tsx as examples.
+// What to work out yourself:
+//   1. Rename the file with `git mv`.
+//   2. A props type for { cartItem, deliveryOptions, loadCart }. Which shared types fit? (cartItem includes its product.)
+//   3. The event types for the number box's onChange and onKeyDown.
+//   4. `strict` will complain about selectedDeliveryOption. Why can it be missing, and what should the page do then?
+//   5. Use MAX_QUANTITY from 'shared' instead of the 999s, and type the PUT body with the shared request type.
+//   6. Run `npm run typecheck`, `npm test` and `npm run test:e2e`; all three must pass. Then delete this comment.
+
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { useState } from 'react';
-import { MAX_QUANTITY, type CartItemWithProduct, type DeliveryOptionWithDate } from 'shared';
-import type { LoadCart } from '../../types';
 import { formatMoney } from '../../util/money';
 import { DeliveryOptions } from './DeliveryOptions';
 
 // Each cart item gets its own component so it can keep track of
 // whether it is being edited and the quantity typed into its input box.
-type CartItemProps = {
-  cartItem: CartItemWithProduct;
-  deliveryOptions: DeliveryOptionWithDate[];
-  loadCart: LoadCart;
-};
-
-export function CartItem({ cartItem, deliveryOptions, loadCart }: CartItemProps) {
+export function CartItem({ cartItem, deliveryOptions, loadCart }) {
   const [isEditing, setIsEditing] = useState(false);
   const [newQuantity, setNewQuantity] = useState(cartItem.quantity);
 
@@ -28,8 +30,8 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }: CartItemProps)
   };
 
   const saveQuantity = async () => {
-    if (!Number.isInteger(newQuantity) || newQuantity < 1 || newQuantity > MAX_QUANTITY) {
-      alert(`Quantity must be between 1 and ${MAX_QUANTITY}.`);
+    if (!Number.isInteger(newQuantity) || newQuantity < 1 || newQuantity > 999) {
+      alert('Quantity must be between 1 and 999.');
       return;
     }
     await axios.put(`/api/cart-items/${cartItem.productId}`, {
@@ -48,10 +50,9 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }: CartItemProps)
     <div className="cart-item-container">
       <div className="delivery-date">
         Delivery date:{" "}
-        {selectedDeliveryOption &&
-          dayjs(selectedDeliveryOption.estimatedDeliveryTimeMs).format(
-            "dddd, MMMM D",
-          )}
+        {dayjs(selectedDeliveryOption.estimatedDeliveryTimeMs).format(
+          "dddd, MMMM D",
+        )}
       </div>
 
       <div className="cart-item-details-grid">
@@ -69,7 +70,7 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }: CartItemProps)
                 <input
                   type="number"
                   min="1"
-                  max={MAX_QUANTITY}
+                  max="999"
                   className="quantity-input"
                   value={newQuantity}
                   onChange={(event) =>
