@@ -1,3 +1,14 @@
+// TODO (you): convert this file to Product.tsx (06-typescript-migration.md, Frontend checklist).
+// It's the last JavaScript component; once it's done, `allowJs` can come out of tsconfig.app.json.
+// Every other component is already converted, so use them as examples (ProductsGrid.tsx, CartItem.tsx).
+// What to work out yourself:
+//   1. Rename the file with `git mv` so git keeps its history.
+//   2. A props type for { product, loadCart }. Where do the Product and LoadCart types live?
+//   3. The event types for selectQuantity and the number box's onChange. Which HTML element fires each one?
+//   4. Parameter and return types for getQuantityOptions and isValidCustomQuantity.
+//   5. Replace MAX_QUANTITY with the one 'shared' exports, and type the POST body with the shared request type.
+//   6. Run `npm run typecheck`, `npm test` and `npm run test:e2e`; all three must pass. Then delete this comment.
+
 import axios from 'axios';
 import { useState } from 'react';
 import { formatMoney } from '../../util/money';
