@@ -2,17 +2,25 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
+import type { AddToCartBody, OrderWithProducts } from 'shared';
+import type { LoadCart } from '../../types';
 
-export function OrderDetailsGrid({ order, loadCart }) {
+type OrderDetailsGridProps = {
+  order: OrderWithProducts;
+  loadCart: LoadCart;
+};
+
+export function OrderDetailsGrid({ order, loadCart }: OrderDetailsGridProps) {
   return (
     <div className="order-details-grid">
       {order.products.map((orderProduct) => {
         // "Buy again": add 1 of this product back into the cart.
         const addToCart = async () => {
-          await axios.post("/api/cart-items", {
+          const body: AddToCartBody = {
             productId: orderProduct.product.id,
             quantity: 1,
-          });
+          };
+          await axios.post("/api/cart-items", body);
           await loadCart();
         };
 

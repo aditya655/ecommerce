@@ -1,7 +1,12 @@
 import dayjs from 'dayjs';
+import type { Order } from 'shared';
 import { formatMoney } from '../../util/money';
 
-export function OrderHeader({ order }) {
+type OrderHeaderProps = {
+  order: Order;
+};
+
+export function OrderHeader({ order }: OrderHeaderProps) {
   return (
     <div className="order-header">
       <div className="order-header-left-section">

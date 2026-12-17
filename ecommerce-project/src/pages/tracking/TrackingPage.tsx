@@ -1,27 +1,36 @@
-import axios from 'axios';
 import dayjs from 'dayjs';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router'
+import { orderWithProductsSchema, type CartItem, type OrderWithProducts } from 'shared';
 import { Header } from '../../components/Header';
+import { getJson } from '../../util/api';
 import './tracking.css';
 
-export function TrackingPage({ cart }) {
+type TrackingPageProps = {
+  cart: CartItem[];
+};
+
+export function TrackingPage({ cart }: TrackingPageProps) {
   // The URL looks like /tracking/:orderId/:productId
   const { orderId, productId } = useParams();
-  const [order, setOrder] = useState(null);
+  const [order, setOrder] = useState<OrderWithProducts | null>(null);
 
   // Re-fetch whenever the URL points to a different order.
   useEffect(() => {
     const fetchTrackingData = async () => {
-    let response = await axios.get(`/api/orders/${orderId}?expand=products`);
-    setOrder(response.data);
+      setOrder(await getJson(`/api/orders/${orderId}?expand=products`, orderWithProductsSchema));
     };
 
     fetchTrackingData();
   }, [orderId]);
 
-  // Show nothing in the page body until the order has loaded.
-  if (!order) {
+  const orderProduct = order?.products.find((orderProduct) => {
+    return orderProduct.productId === productId;
+  });
+
+  // Show nothing in the page body until the order has loaded
+  // (or if this product isn't in the order).
+  if (!order || !orderProduct) {
     return (
       <>
         <title>Tracking</title>
@@ -29,10 +38,6 @@ export function TrackingPage({ cart }) {
       </>
     );
   }
-
-  const orderProduct = order.products.find((orderProduct) => {
-    return orderProduct.productId === productId;
-  });
 
   // How far along the delivery is, from order placed (0%) to arrival (100%).
   const totalDeliveryTimeMs =

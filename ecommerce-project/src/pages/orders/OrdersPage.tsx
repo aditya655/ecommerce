@@ -1,16 +1,22 @@
-import axios from 'axios';
 import { useState, useEffect } from 'react';
+import { orderWithProductsListSchema, type CartItem, type OrderWithProducts } from 'shared';
 import { Header } from '../../components/Header';
+import type { LoadCart } from '../../types';
+import { getJson } from '../../util/api';
 import { OrdersGrid } from './OrdersGrid';
 import './OrdersPage.css';
 
-export function OrdersPage({ cart, loadCart }) {
-  const [orders, setOrders] = useState([]);
+type OrdersPageProps = {
+  cart: CartItem[];
+  loadCart: LoadCart;
+};
+
+export function OrdersPage({ cart, loadCart }: OrdersPageProps) {
+  const [orders, setOrders] = useState<OrderWithProducts[]>([]);
 
   useEffect(() => {
     const fetchOrdersData = async () => {
-      let response = await axios.get("/api/orders?expand=products");
-      setOrders(response.data);
+      setOrders(await getJson('/api/orders?expand=products', orderWithProductsListSchema));
     };
 
     fetchOrdersData();
