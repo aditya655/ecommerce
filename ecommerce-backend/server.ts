@@ -18,13 +18,21 @@ import { defaultDeliveryOptions } from './defaultData/defaultDeliveryOptions.js'
 import { defaultCart } from './defaultData/defaultCart.js';
 import { defaultOrders } from './defaultData/defaultOrders.js';
 import fs from 'fs';
+import { config } from './src/config.ts';
+import { logger } from './src/logger.ts';
+import { requestLogger } from './src/middleware/requestLogger.ts';
+import { errorHandler } from './src/middleware/errorHandler.ts';
+import { healthRouter } from './src/routes/health.ts';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// How many proxies to trust for the visitor's real IP (01 §7, NFR-3).
+app.set('trust proxy', config.TRUST_PROXY);
+
 // Middleware
+app.use(requestLogger);
 app.use(cors());
 app.use(express.json());
 
@@ -32,6 +40,7 @@ app.use(express.json());
 app.use('/images', express.static(path.join(__dirname, 'images')));
 
 // Use routes
+app.use('/api/health', healthRouter);
 app.use('/api/products', productRoutes);
 app.use('/api/delivery-options', deliveryOptionRoutes);
 app.use('/api/cart-items', cartItemRoutes);
@@ -43,7 +52,7 @@ app.use('/api/payment-summary', paymentSummaryRoutes);
 app.use(express.static(path.join(__dirname, 'dist')));
 
 // Catch-all route to serve index.html for any unmatched routes
-app.get('*', (req, res) => {
+app.get('*', (_req, res) => {
   const indexPath = path.join(__dirname, 'dist', 'index.html');
   if (fs.existsSync(indexPath)) {
     res.sendFile(indexPath);
@@ -52,13 +61,8 @@ app.get('*', (req, res) => {
   }
 });
 
-// Error handling middleware
-/* eslint-disable no-unused-vars */
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
-});
-/* eslint-enable no-unused-vars */
+// Error handling middleware (must come after every route)
+app.use(errorHandler);
 
 // Sync database and load default data if none exist
 await sequelize.sync();
@@ -67,25 +71,25 @@ const productCount = await Product.count();
 if (productCount === 0) {
   const timestamp = Date.now();
 
-  const productsWithTimestamps = defaultProducts.map((product, index) => ({
+  const productsWithTimestamps = defaultProducts.map((product: object, index: number) => ({
     ...product,
     createdAt: new Date(timestamp + index),
     updatedAt: new Date(timestamp + index)
   }));
 
-  const deliveryOptionsWithTimestamps = defaultDeliveryOptions.map((option, index) => ({
+  const deliveryOptionsWithTimestamps = defaultDeliveryOptions.map((option: object, index: number) => ({
     ...option,
     createdAt: new Date(timestamp + index),
     updatedAt: new Date(timestamp + index)
   }));
 
-  const cartItemsWithTimestamps = defaultCart.map((item, index) => ({
+  const cartItemsWithTimestamps = defaultCart.map((item: object, index: number) => ({
     ...item,
     createdAt: new Date(timestamp + index),
     updatedAt: new Date(timestamp + index)
   }));
 
-  const ordersWithTimestamps = defaultOrders.map((order, index) => ({
+  const ordersWithTimestamps = defaultOrders.map((order: object, index: number) => ({
     ...order,
     createdAt: new Date(timestamp + index),
     updatedAt: new Date(timestamp + index)
@@ -96,10 +100,10 @@ if (productCount === 0) {
   await CartItem.bulkCreate(cartItemsWithTimestamps);
   await Order.bulkCreate(ordersWithTimestamps);
 
-  console.log('Default data added to the database.');
+  logger.info('Default data added to the database.');
 }
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+app.listen(config.PORT, () => {
+  logger.info({ port: config.PORT, env: config.NODE_ENV }, 'Server is running');
 });
