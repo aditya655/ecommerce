@@ -1,5 +1,5 @@
 # Overview: E-commerce App v2
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-17_
 
 <!--
 The first page anyone reads. One page: what the app is, how the parts fit together,
@@ -24,7 +24,7 @@ v1 kept the cart and orders only in the browser. v2 adds:
 <!--
 One box per part that runs separately, one arrow per way they talk.
 Label each arrow with what goes over it (HTTPS + JSON, SQL, an API call…).
-Replace each "TBD" once hosting, database location and email service are decided (01 §8).
+Replace the email "TBD" once the email service is decided (01 §8).
 Mermaid flowchart: A -->|"label"| B is a solid arrow, A -.->|"label"| B a dotted one.
 -->
 
@@ -32,14 +32,20 @@ Mermaid flowchart: A -->|"label"| B is a solid arrow, A -.->|"label"| B a dotted
 flowchart LR
     User([Shopper])
     Browser["Browser<br/>React + TypeScript"]
-    Server["API server<br/>Express + TypeScript<br/>hosted on: AWS, TBD"]
-    DB[("PostgreSQL<br/>hosted on: TBD")]
+    CDN["CloudFront<br/>my domain (Route 53)"]
+    S3[("S3<br/>built React app")]
+    Server["API server<br/>Express + TypeScript in Docker<br/>Elastic Beanstalk"]
+    DB[("PostgreSQL<br/>Amazon RDS")]
     Email["Email service<br/>TBD: SES or Resend"]
+    Logs["CloudWatch<br/>logs, alarms, dashboard"]
     Shared["shared/<br/>Zod schemas"]
 
     User -->|"clicks, types"| Browser
-    Browser -->|"HTTPS: page files, images<br/>and JSON API calls + session cookie"| Server
+    Browser -->|"HTTPS (ACM certificate):<br/>pages, JSON API calls + session cookie"| CDN
+    CDN -->|"page files"| S3
+    CDN -->|"HTTPS (Let's Encrypt):<br/>/api/* and /images/*"| Server
     Server -->|"parameterized SQL (pg)"| DB
+    Server -->|"logs and metrics"| Logs
     Server -->|"API call: send this email"| Email
     Email -->|"verification, reset,<br/>order emails"| User
     Shared -.->|"imported when built"| Browser
@@ -49,12 +55,13 @@ flowchart LR
 **Notes on the diagram**
 <!-- Anything the boxes don't show: where HTTPS ends, what runs in the browser vs. the server, why shared/ isn't a running part. -->
 - **Solid arrows** are requests while the app runs; each one starts where the work starts (the server asks the database, never the other way round). Every arrow also carries an answer back, which isn't drawn.
-- **One server, two jobs:** the Express server sends the built React app (HTML, JavaScript, CSS) and product images to the browser, and answers the JSON API calls. That's how v1 is deployed on Elastic Beanstalk too.
+- **CloudFront is the front door:** the browser only ever talks to CloudFront, at my domain. CloudFront gets the React app (HTML, JavaScript, CSS) from S3, and passes `/api/*` and `/images/*` requests to the Express server. Because it's all one domain, the session cookie works without any cross-site setup. (v1 served everything from the Express server instead.)
+- **Only CloudFront can reach the server:** the Elastic Beanstalk instance's security group accepts traffic from CloudFront only, and RDS accepts connections from the server only (ADR-001, ADR-002).
 - **In the browser:** React runs entirely here. The guest cart and a guest's theme are kept in `localStorage`, so they never reach the server until the guest logs in.
 - **The browser never talks to the database or the email service.** Everything goes through the server, which checks the session and the request first (NFR-6, NFR-7).
 - **`shared/` doesn't run on its own** (dotted arrows): its schemas are copied into both the frontend and the backend when they're built, so both check data with the same rules (NFR-26).
-- **HTTPS** covers the browser ↔ server arrow (NFR-5). Where exactly it's set up (on the server or in front of it) depends on the hosting decision.
-- **TBD boxes** get filled in once hosting, database location and email service are decided (see Open decisions).
+- **HTTPS on both legs** (NFR-5): browser → CloudFront uses a free ACM certificate; CloudFront → server uses a free Let's Encrypt certificate on the instance. CloudFront redirects `http://` to `https://`.
+- **Not drawn:** deploys. GitHub Actions uploads the React build to S3 and the Docker image to Elastic Beanstalk on every merge to `main`, logging in to AWS with OIDC. Secrets (database password, session secret) come from SSM Parameter Store when the server starts (ADR-001).
 
 ## Tech stack
 <!-- One row per layer: what you chose, and a few words on why. Link the ADR when there is one. -->
@@ -62,14 +69,16 @@ flowchart LR
 |---|---|---|
 | Frontend | React + TypeScript (HTML and CSS), built with Vite | v1 was already React; TypeScript catches mistakes before users do (06) |
 | Backend | Node.js + Express + TypeScript | v1's API was already Express, and it's the same language as the frontend |
-| Database | PostgreSQL | The data is related (users, carts, orders), and the database itself enforces rules like one account per email (03) |
+| Database | PostgreSQL on Amazon RDS (db.t4g.micro) | The data is related (users, carts, orders), and the database itself enforces rules like one account per email (03). RDS handles backups and updates ([ADR-002](adr/002-database-rds.md)) |
 | Database access | `pg` with parameterized SQL, no ORM | Writing the SQL directly is how I learn it; parameters prevent SQL injection (NFR-7, 03 Decisions) |
 | Validation and shared types | Zod schemas in `shared/` | Each data shape is defined once, for both sides, and checked while the app runs (NFR-26, 06) |
-| Auth (login, sessions) | My own: hashed passwords (bcrypt or argon2) and session tokens in httpOnly cookies | To learn how login works; meets NFR-1 and NFR-6 |
+| Auth (login, sessions) | My own: hashed passwords (bcrypt or argon2) and session tokens in httpOnly cookies | To learn how login works; meets NFR-1 and NFR-6 ([ADR-003](adr/003-build-login-myself.md)) |
 | Email | TBD: Amazon SES or Resend | Open question in 01 §8 |
-| Hosting | AWS; which services is TBD | Fixed in 01; where PostgreSQL runs is an open question in 01 §8 |
+| Hosting | AWS: React on S3 + CloudFront; API on Elastic Beanstalk (Docker); Route 53 domain with ACM and Let's Encrypt certificates | Common AWS patterns, cheap, and one domain for the site and API ([ADR-001](adr/001-hosting-on-aws.md)) |
+| Secrets | SSM Parameter Store | No passwords in the repo; free standard tier (ADR-001) |
+| Monitoring and cost | CloudWatch logs, alarms and a dashboard; billing alarms at $10 and $25 | See problems and spending early; v3 builds the full SRE layer on this (ADR-001) |
 | Testing | Vitest, React Testing Library, Supertest, Playwright | Unit, integration and end-to-end tests (05) |
-| CI | GitHub Actions | Type check, lint and all tests on every push and pull request (05) |
+| CI/CD | GitHub Actions, deploying to AWS with OIDC | Type check, lint and all tests on every push and pull request (05); deploys on merge to `main` with no AWS keys stored in GitHub (ADR-001) |
 
 ## Main user journey
 <!-- What a shopper does across the whole site, in order. Details and failure cases are in 02-user-stories.md. -->
@@ -94,7 +103,7 @@ One everyday action, from the click to the database and back. It shows how the b
 The full flows are in 04-sequence-diagrams.md.
 -->
 A logged-in shopper clicks **Add to Cart** (the full flow is "Cart" in 04-sequence-diagrams.md):
-1. **Browser:** React sends `POST /api/cart-items` with `{ productId, quantity }` as JSON over HTTPS. The browser attaches the session cookie by itself.
+1. **Browser:** React sends `POST /api/cart-items` with `{ productId, quantity }` as JSON over HTTPS. The browser attaches the session cookie by itself. CloudFront receives it and passes it on to the Express server, because the path starts with `/api/`.
 2. **Server, who is this?** Express hashes the token from the cookie and looks up the session in PostgreSQL to find the user. No valid session → 401.
 3. **Server, is the request valid?** The `addToCartSchema` from `shared/` checks the body. Bad or missing fields → 400 naming each one.
 4. **Database:** a parameterized SQL query adds the product to the user's cart, or raises its quantity if it's already there (`INSERT … ON CONFLICT … DO UPDATE`).
@@ -115,6 +124,7 @@ Ecommerce/
 │   │   ├── pages/               # one folder per page: home, checkout, orders, tracking (v2 adds login, profile, settings…)
 │   │   └── util/                # small helpers (formatMoney, search; v2 adds the getJson API helper)
 │   ├── docs/                # planning docs 00–07 (Markdown + Mermaid diagrams)
+│   │   └── adr/             # Architecture Decision Records: one file per decision
 │   ├── public/              # static files served as they are
 │   └── vite.config.ts, vitest.config.js, tsconfig*.json   # build, test and TypeScript settings
 ├── ecommerce-backend/       # backend: Express API (JavaScript now, TypeScript in v2)
@@ -141,11 +151,9 @@ Tests sit next to the code they test (`Product.test.tsx` beside `Product.tsx`).
 
 ## Open decisions
 <!-- Decisions this page depends on that aren't made yet. Link 01 §8 instead of repeating it; remove each one once it's decided (and point to its ADR). -->
-The full list is in [01 §8 Open questions](01-requirements.md#8-open-questions). The ones that affect this page:
-- **Hosting:** which AWS services run the app. v1 runs on Elastic Beanstalk (see README).
-- **Where PostgreSQL runs:** Amazon RDS, or a free hosted option.
-- **Email service:** Amazon SES or Resend.
+The full list is in [01 §8 Open questions](01-requirements.md#8-open-questions). Still open:
+- **Email service:** Amazon SES or Resend. Either one needs my domain to send from.
 
-Also open, but not shown on this page: how an order moves from "preparing" to "shipped" in a demo with no real shipping (needed for Cancel order, US-9).
+Decided, with details still to settle: order status is time-based. The cancel window and what the `status` column stores are settled in the Cancel order feature spec (US-9).
 
-01 §8 still lists "build login myself or use a library?", but every doc already assumes my own bcrypt + sessions, so it only needs marking as decided.
+Decided so far: [ADR-001](adr/001-hosting-on-aws.md) hosting, [ADR-002](adr/002-database-rds.md) database, [ADR-003](adr/003-build-login-myself.md) login.

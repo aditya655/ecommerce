@@ -4,6 +4,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-02 | Aditya Duggirala | First draft |
 | 0.2 | 2026-12-14 | Aditya Duggirala | TypeScript conversion covers the backend; shared data shapes (NFR-26) |
+| 0.3 | 2026-12-17 | Aditya Duggirala | Hosting, database and login decided (ADR-001 to ADR-003); budget and `trust proxy` updated |
 
 ## 1. Purpose
 <!-- 1–2 sentences: what does this document cover, and who will read it? -->
@@ -125,19 +126,20 @@ This helps the business keep returning customers and builds trust in the store.
 ## 7. Assumptions & constraints
 <!-- What are you assuming is true? What limits do you have (time, budget, tools)? -->
 - Solo developer working about 3 project blocks a week (Mon/Wed/Fri afternoons), alongside job prep.
-- Budget: as close to $0 as possible; hosting and email services must have a free tier or cost only a few dollars a month.
-- Stack is fixed: React + TypeScript front end, Node/Express + TypeScript API, PostgreSQL database queried with `pg` and parameterized SQL (no ORM; v1's Sequelize and SQLite are removed), Zod schemas shared by the front end and API, hosted on AWS.
+- Budget: about $25 a month for v2 hosting (RDS about $13–16, Elastic Beanstalk about $11, the rest close to $0), paid from AWS credits (about $77, expiring 2027-03-15) and then out of pocket. The domain is about $13–15 a year, paid separately. Billing alarms at $10 and $25 a month from day one; v1 is shut down when v2 goes live; RDS is created only in deploy week and stopped between demos if credits run low. The email service must have a free tier.
+- Stack is fixed: React + TypeScript front end, Node/Express + TypeScript API, PostgreSQL database queried with `pg` and parameterized SQL (no ORM; v1's Sequelize and SQLite are removed), Zod schemas shared by the front end and API. Hosted on AWS: React on S3 + CloudFront, the API on Elastic Beanstalk (Docker), PostgreSQL on RDS, a Route 53 domain with HTTPS (ADR-001, ADR-002).
 - This is a portfolio project: no real customers, payments or shipping. Product data is demo data.
 - The v1 features (FR-1 to FR-14) keep working throughout the v2 work.
 - I'm learning React, TypeScript, JavaScript, HTML, CSS, AWS and PostgreSQL as I build, so tasks may take longer than estimated.
-- The login lock (NFR-3) depends on knowing each visitor's real IP address. Express's `trust proxy` setting must equal the number of proxies or load balancers in front of the server: 0 locally, usually 1 when deployed. Too low and every visitor shares one lock; too high and attackers can fake their IP with the `X-Forwarded-For` header and never get locked.
+- The login lock (NFR-3) depends on knowing each visitor's real IP address. Express's `trust proxy` setting must equal the number of proxies in front of the server: 0 locally, and 2 when deployed (CloudFront, then nginx on the Elastic Beanstalk instance, ADR-001). Check it in deploy week by logging the IP Express sees for a test request; it must be my own IP, not CloudFront's. It becomes 3 if a load balancer is added in v3. Too low and every visitor shares one lock; too high and attackers can fake their IP with the `X-Forwarded-For` header and never get locked.
 - Known v2 limitation: an attacker using many IP addresses gets 5 guesses per IP every 15 minutes (fix planned for v3, see Out of scope).
 - Known v2 limitation, accepted: people sharing one IP address (an office or school network) share one lock, so one person's failed logins can block the others for 15 minutes. Rare and harmless for a small store.
 
 ## 8. Open questions
 <!-- Decisions you haven't made yet -->
-- Build login myself (bcrypt + sessions) or use an auth library? Which teaches more vs. which is safer?
-- Where should PostgreSQL run: Amazon RDS (cost?) or a free hosted option?
+- ~~Build login myself (bcrypt + sessions) or use an auth library?~~ Decided: build it myself, with proven libraries for hashing and random tokens. See [ADR-003](adr/003-build-login-myself.md).
+- ~~Where should the app be hosted on AWS?~~ Decided: React on S3 + CloudFront, the API on Elastic Beanstalk (Docker), a Route 53 domain with HTTPS. See [ADR-001](adr/001-hosting-on-aws.md).
+- ~~Where should PostgreSQL run: Amazon RDS (cost?) or a free hosted option?~~ Decided: RDS, db.t4g.micro, created in deploy week. See [ADR-002](adr/002-database-rds.md).
 - Which email service for password reset and order emails (Resend, Amazon SES, other)?
-- How does an order move from "preparing" to "shipped" in a demo with no real shipping? Time-based, or a manual switch?
+- ~~How does an order move from "preparing" to "shipped" in a demo with no real shipping?~~ Decided: time-based. The server works out each item's status from the current time (preparing → shipped → delivered). How long an order stays "preparing" (the cancel window), and what the `status` column still stores, are settled in the Cancel order feature spec.
 - ~~Convert all of v1 to TypeScript before starting v2 features, or convert as I go?~~ Decided: file by file, frontend and backend, before the new v2 routes are written. See 06-typescript-migration.md.
