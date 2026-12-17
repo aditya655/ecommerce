@@ -1,12 +1,20 @@
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { useState } from 'react';
+import { MAX_QUANTITY, type CartItemWithProduct, type DeliveryOptionWithDate } from 'shared';
+import type { LoadCart } from '../../types';
 import { formatMoney } from '../../util/money';
 import { DeliveryOptions } from './DeliveryOptions';
 
 // Each cart item gets its own component so it can keep track of
 // whether it is being edited and the quantity typed into its input box.
-export function CartItem({ cartItem, deliveryOptions, loadCart }) {
+type CartItemProps = {
+  cartItem: CartItemWithProduct;
+  deliveryOptions: DeliveryOptionWithDate[];
+  loadCart: LoadCart;
+};
+
+export function CartItem({ cartItem, deliveryOptions, loadCart }: CartItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [newQuantity, setNewQuantity] = useState(cartItem.quantity);
 
@@ -20,8 +28,8 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
   };
 
   const saveQuantity = async () => {
-    if (!Number.isInteger(newQuantity) || newQuantity < 1 || newQuantity > 999) {
-      alert('Quantity must be between 1 and 999.');
+    if (!Number.isInteger(newQuantity) || newQuantity < 1 || newQuantity > MAX_QUANTITY) {
+      alert(`Quantity must be between 1 and ${MAX_QUANTITY}.`);
       return;
     }
     await axios.put(`/api/cart-items/${cartItem.productId}`, {
@@ -40,9 +48,10 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
     <div className="cart-item-container">
       <div className="delivery-date">
         Delivery date:{" "}
-        {dayjs(selectedDeliveryOption.estimatedDeliveryTimeMs).format(
-          "dddd, MMMM D",
-        )}
+        {selectedDeliveryOption &&
+          dayjs(selectedDeliveryOption.estimatedDeliveryTimeMs).format(
+            "dddd, MMMM D",
+          )}
       </div>
 
       <div className="cart-item-details-grid">
@@ -60,7 +69,7 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
                 <input
                   type="number"
                   min="1"
-                  max="999"
+                  max={MAX_QUANTITY}
                   className="quantity-input"
                   value={newQuantity}
                   onChange={(event) =>

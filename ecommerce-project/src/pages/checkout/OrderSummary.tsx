@@ -1,6 +1,14 @@
+import type { CartItemWithProduct, DeliveryOptionWithDate } from 'shared';
+import type { LoadCart } from '../../types';
 import { CartItem } from './CartItem';
 
-export function OrderSummary({ cart, deliveryOptions, loadCart }) {
+type OrderSummaryProps = {
+  cart: CartItemWithProduct[];
+  deliveryOptions: DeliveryOptionWithDate[];
+  loadCart: LoadCart;
+};
+
+export function OrderSummary({ cart, deliveryOptions, loadCart }: OrderSummaryProps) {
   return (
     <div className="order-summary">
       {deliveryOptions.length > 0 &&

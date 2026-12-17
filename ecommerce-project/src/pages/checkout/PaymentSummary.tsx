@@ -1,8 +1,16 @@
 import axios from 'axios';
 import { useNavigate } from 'react-router';
+import type { PaymentSummary as PaymentSummaryData } from 'shared';
+import type { LoadCart } from '../../types';
 import { formatMoney } from '../../util/money';
 
-export function PaymentSummary({ paymentSummary, loadCart }) {
+type PaymentSummaryProps = {
+  // null until the page has loaded it.
+  paymentSummary: PaymentSummaryData | null;
+  loadCart: LoadCart;
+};
+
+export function PaymentSummary({ paymentSummary, loadCart }: PaymentSummaryProps) {
   const navigate = useNavigate();
 
   // Turns the cart into an order. The backend empties the cart,

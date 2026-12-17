@@ -1,25 +1,35 @@
-import axios from "axios";
 import { useState, useEffect } from 'react';
+import {
+  deliveryOptionWithDateListSchema,
+  paymentSummarySchema,
+  type CartItemWithProduct,
+  type DeliveryOptionWithDate,
+  type PaymentSummary as PaymentSummaryData,
+} from 'shared';
+import type { LoadCart } from '../../types';
+import { getJson } from '../../util/api';
 import { CheckoutHeader } from './CheckoutHeader';
 import { OrderSummary } from './OrderSummary';
 import { PaymentSummary } from './PaymentSummary';
 import "./CheckoutPage.css";
 
-export function CheckoutPage({ cart, loadCart }) {
-  const [deliveryOptions, setDeliveryOptions] = useState([]);
-  const [paymentSummary, setPaymentSummary] = useState(null);
+type CheckoutPageProps = {
+  cart: CartItemWithProduct[];
+  loadCart: LoadCart;
+};
+
+export function CheckoutPage({ cart, loadCart }: CheckoutPageProps) {
+  const [deliveryOptions, setDeliveryOptions] = useState<DeliveryOptionWithDate[]>([]);
+  const [paymentSummary, setPaymentSummary] = useState<PaymentSummaryData | null>(null);
 
   // Re-fetch whenever the cart changes, so the payment summary (shipping
   // cost, totals) updates when you change a quantity or delivery option.
   useEffect(() => {
     const fetchCheckoutData = async () => {
-      let response = await axios.get(
-        "/api/delivery-options?expand=estimatedDeliveryTime",
+      setDeliveryOptions(
+        await getJson('/api/delivery-options?expand=estimatedDeliveryTime', deliveryOptionWithDateListSchema),
       );
-      setDeliveryOptions(response.data);
-
-      response = await axios.get("/api/payment-summary");
-      setPaymentSummary(response.data);
+      setPaymentSummary(await getJson('/api/payment-summary', paymentSummarySchema));
     };
 
     fetchCheckoutData();
