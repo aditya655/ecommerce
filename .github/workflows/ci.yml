@@ -1,0 +1,53 @@
+# CI (05-test-plan.md, "Where tests run"): every push and pull request runs the checks.
+# A pull request is only merged when every check is green, so main always passes.
+# Added later: type check (chore PR 2), backend checks (chore PR 4), deploy (deploy week).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ecommerce-project
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            ecommerce-project/package-lock.json
+            ecommerce-backend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies (the E2E test runs the real backend)
+        run: npm ci
+        working-directory: ecommerce-backend
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit and integration tests (Vitest)
+        run: npm test
+
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests (Playwright, includes RG-1)
+        run: npm run test:e2e
+
+      - name: Keep the Playwright report if a test failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: ecommerce-project/playwright-report
+          retention-days: 7
