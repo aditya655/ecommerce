@@ -74,9 +74,11 @@ After each step: `tsc -b`, `npm test`, the RG-1 smoke test, click through the af
 - [x] Type the `useState([])` calls in `App.tsx` and `Header.tsx` (`useState<CartItem[]>([])`), and load the cart with `getJson`
 - [x] `util/search.js` → `search.ts`
 - [x] Home: `ProductsGrid`, `HomePage`
-- [ ] Home: `Product` (my exercise: the last JavaScript component, see the TODO at the top of `Product.jsx`)
-- [x] Checkout: `CheckoutHeader`, `DeliveryOptions`, `CartItem`, `OrderSummary`, `PaymentSummary`, then `CheckoutPage`
-- [x] Orders: `OrderHeader`, `OrderDetailsGrid`, `OrdersGrid`, then `OrdersPage`
+- [ ] Home: `Product` (my practice rep 1, see the TODO at the top of `Product.jsx`)
+- [x] Checkout: `CheckoutHeader`, `DeliveryOptions`, `OrderSummary`, `PaymentSummary`, `CheckoutPage`
+- [ ] Checkout: `CartItem` (my practice rep 2, see the TODO at the top of `CartItem.jsx`)
+- [x] Orders: `OrderHeader`, `OrderDetailsGrid`, `OrdersGrid`
+- [ ] Orders: `OrdersPage` (my practice rep 3, see the TODO at the top of `OrdersPage.jsx`)
 - [x] Tracking: `TrackingPage`
 - [x] Test helpers: typed axios mock and `makeProduct()`-style test data builders (05-test-plan.md, Shared test helpers)
 - [x] Tests: `money.test.ts`, `Product.test.tsx`, `HomePage.test.tsx`, using the typed mock and builders

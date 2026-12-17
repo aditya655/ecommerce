@@ -1,5 +1,5 @@
-// TODO (you): convert this file to Product.tsx (06-typescript-migration.md, Frontend checklist).
-// It's the last JavaScript component; once it's done, `allowJs` can come out of tsconfig.app.json.
+// TODO (you): convert this file to Product.tsx (practice rep 1 of 3; 06-typescript-migration.md, Frontend checklist).
+// Product, CartItem and OrdersPage are left in JavaScript for practice; once all 3 are done, `allowJs` can come out of tsconfig.app.json.
 // Every other component is already converted, so use them as examples (ProductsGrid.tsx, CartItem.tsx).
 // What to work out yourself:
 //   1. Rename the file with `git mv` so git keeps its history.
