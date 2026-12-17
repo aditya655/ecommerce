@@ -63,23 +63,24 @@ Convert the frontend (React) and the backend (Express) from JavaScript to TypeSc
 After each step: `tsc -b`, `npm test`, the RG-1 smoke test, click through the affected page, then commit.
 
 **Setup**
-- [ ] Write the RG-1 smoke test (05-test-plan.md) and check it passes on the current JavaScript version
-- [ ] Turn on `"strict": true` and fix the errors in the 4 files already converted
-- [ ] Add the root `package.json` with workspaces and the `shared/` package; install `zod` there
-- [ ] Write the schemas in `shared/schemas/` for the shapes below, each exporting its type with `z.infer`
-- [ ] Create `src/util/api.ts` with `getJson(url, schema)`
+- [x] Write the RG-1 smoke test (05-test-plan.md) and check it passes on the current JavaScript version
+- [x] Turn on `"strict": true` and fix the errors in the 4 files already converted
+- [x] Add the root `package.json` with workspaces and the `shared/` package; install `zod` there (the backend joins the workspace when it moves to `pg`)
+- [x] Write the schemas in `shared/schemas/` for the shapes below, each exporting its type with `z.infer`
+- [x] Create `src/util/api.ts` with `getJson(url, schema)`
 
 **Frontend**
-- [ ] Replace the inline cart type in `Header.tsx` with `CartItem` from `shared`
-- [ ] Type the `useState([])` calls in `App.tsx` and `Header.tsx` (`useState<CartItem[]>([])`), and load the cart with `getJson`
-- [ ] `util/search.js` → `search.ts`
-- [ ] Home: `Product`, `ProductsGrid`, `HomePage`
-- [ ] Checkout: `CheckoutHeader`, `DeliveryOptions`, `CartItem`, `OrderSummary`, `PaymentSummary`, then `CheckoutPage`
-- [ ] Orders: `OrderHeader`, `OrderDetailsGrid`, `OrdersGrid`, then `OrdersPage`
-- [ ] Tracking: `TrackingPage`
-- [ ] Test helpers: typed axios mock and `makeProduct()`-style test data builders (05-test-plan.md, Shared test helpers)
-- [ ] Tests: `money.test.ts`, `Product.test.tsx`, `HomePage.test.tsx`, using the typed mock and builders
-- [ ] Config: `vitest.config.ts`, `setupTests.ts`
+- [x] Replace the inline cart type in `Header.tsx` with `CartItem` from `shared`
+- [x] Type the `useState([])` calls in `App.tsx` and `Header.tsx` (`useState<CartItem[]>([])`), and load the cart with `getJson`
+- [x] `util/search.js` → `search.ts`
+- [x] Home: `ProductsGrid`, `HomePage`
+- [ ] Home: `Product` (my exercise: the last JavaScript component, see the TODO at the top of `Product.jsx`)
+- [x] Checkout: `CheckoutHeader`, `DeliveryOptions`, `CartItem`, `OrderSummary`, `PaymentSummary`, then `CheckoutPage`
+- [x] Orders: `OrderHeader`, `OrderDetailsGrid`, `OrdersGrid`, then `OrdersPage`
+- [x] Tracking: `TrackingPage`
+- [x] Test helpers: typed axios mock and `makeProduct()`-style test data builders (05-test-plan.md, Shared test helpers)
+- [x] Tests: `money.test.ts`, `Product.test.tsx`, `HomePage.test.tsx`, using the typed mock and builders
+- [x] Config: `vitest.config.ts`, `setupTests.ts`
 - [ ] Remove `allowJs` from `tsconfig.app.json`, then check that `tsc -b` still passes
 
 **Backend**

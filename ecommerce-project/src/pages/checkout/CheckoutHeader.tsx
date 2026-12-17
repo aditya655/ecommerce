@@ -1,6 +1,11 @@
+import type { CartItem } from 'shared';
 import './checkout-header.css';
 
-export function CheckoutHeader({ cart }) {
+type CheckoutHeaderProps = {
+  cart: CartItem[];
+};
+
+export function CheckoutHeader({ cart }: CheckoutHeaderProps) {
   let totalQuantity = 0;
   cart.forEach((cartItem) => {
     totalQuantity += cartItem.quantity;

@@ -1,7 +1,14 @@
+import type { OrderWithProducts } from 'shared';
+import type { LoadCart } from '../../types';
 import { OrderHeader } from './OrderHeader';
 import { OrderDetailsGrid } from './OrderDetailsGrid';
 
-export function OrdersGrid({ orders, loadCart }) {
+type OrdersGridProps = {
+  orders: OrderWithProducts[];
+  loadCart: LoadCart;
+};
+
+export function OrdersGrid({ orders, loadCart }: OrdersGridProps) {
   return (
     <div className="orders-grid">
       {orders.map((order) => {
