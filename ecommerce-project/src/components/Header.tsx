@@ -1,16 +1,13 @@
-import axios from 'axios';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { productListSchema, type CartItem, type Product } from 'shared';
+import { getJson } from '../util/api';
 import { matchesSearch } from '../util/search';
 import './Header.css';
 
 type HeaderProps = {
-  cart: {
-    productId: string;
-    quantity: number;
-    deliveryOption: string;
-  } [];
-}
+  cart: CartItem[];
+};
 
 const MAX_SUGGESTIONS = 8;
 
@@ -19,7 +16,7 @@ export function Header({cart}: HeaderProps) {
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') ?? '';
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [searchText, setSearchText] = useState(urlSearch);
   const [showSuggestions, setShowSuggestions] = useState(false);
   // -1 = nothing highlighted with the arrow keys.
@@ -30,8 +27,7 @@ export function Header({cart}: HeaderProps) {
   useEffect(() => {
     const loadProducts = async () => {
       try {
-        const response = await axios.get('/api/products');
-        setProducts(response.data);
+        setProducts(await getJson('/api/products', productListSchema));
       } catch (error) {
         console.error('Failed to load products for search:', error);
       }
@@ -61,19 +57,19 @@ export function Header({cart}: HeaderProps) {
     navigate(term ? `/?search=${encodeURIComponent(term)}` : '/');
   };
 
-  const updateSearchText = (event) => {
+  const updateSearchText = (event: ChangeEvent<HTMLInputElement>) => {
     setSearchText(event.target.value);
     setShowSuggestions(true);
     setActiveIndex(-1);
   };
 
-  const moveHighlight = (step) => {
+  const moveHighlight = (step: number) => {
     const newIndex = (activeIndex + step + suggestions.length) % suggestions.length;
     setActiveIndex(newIndex);
     setSearchText(suggestions[newIndex].name);
   };
 
-  const handleKeyDown = (event) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       runSearch();

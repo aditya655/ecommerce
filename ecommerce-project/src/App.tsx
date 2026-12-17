@@ -1,6 +1,7 @@
-import axios from 'axios';
 import {Routes, Route} from 'react-router';
 import {useState, useEffect } from 'react';
+import { cartItemWithProductListSchema, type CartItemWithProduct } from 'shared';
+import { getJson } from './util/api';
 import { HomePage } from './pages/home/HomePage';
 import { CheckoutPage } from './pages/checkout/CheckoutPage';
 import { OrdersPage } from './pages/orders/OrdersPage';
@@ -9,11 +10,10 @@ import { TrackingPage } from './pages/tracking/TrackingPage';
 import './App.css'
 
 function App() {
-   const [cart,setCart] = useState([]);
+   const [cart,setCart] = useState<CartItemWithProduct[]>([]);
 
   const loadCart = async () => {
-    const response = await axios.get('/api/cart-items?expand=product');
-    setCart(response.data);
+    setCart(await getJson('/api/cart-items?expand=product', cartItemWithProductListSchema));
   };
 
   useEffect(() => {
