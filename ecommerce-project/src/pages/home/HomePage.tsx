@@ -1,20 +1,26 @@
-import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { productListSchema, type CartItem, type Product } from 'shared';
 import { Header } from '../../components/Header';
-import { ProductsGrid } from './ProductsGrid';
+import type { LoadCart } from '../../types';
+import { getJson } from '../../util/api';
 import { matchesSearch } from '../../util/search';
+import { ProductsGrid } from './ProductsGrid';
 import './HomePage.css';
 
-export function HomePage({ cart, loadCart }) {
-  const [products, setProducts] = useState([]);
+type HomePageProps = {
+  cart: CartItem[];
+  loadCart: LoadCart;
+};
+
+export function HomePage({ cart, loadCart }: HomePageProps) {
+  const [products, setProducts] = useState<Product[]>([]);
   const [searchParams] = useSearchParams();
   const search = (searchParams.get('search') ?? '').trim();
 
   useEffect(() => {
     const getHomeData = async () => {
-      const response = await axios.get("/api/products");
-      setProducts(response.data);
+      setProducts(await getJson('/api/products', productListSchema));
     };
     getHomeData();
   }, []);
