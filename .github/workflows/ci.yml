@@ -1,6 +1,6 @@
 # CI (05-test-plan.md, "Where tests run"): every push and pull request runs the checks.
 # A pull request is only merged when every check is green, so main always passes.
-# Added later: type check (chore PR 2), backend checks (chore PR 4), deploy (deploy week).
+# Added later: backend checks (chore PR 4), deploy (deploy week).
 name: CI
 
 on:
@@ -22,15 +22,23 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: |
-            ecommerce-project/package-lock.json
+            package-lock.json
             ecommerce-backend/package-lock.json
 
-      - name: Install frontend dependencies
+      - name: Install frontend and shared dependencies (npm workspace, from the repo root)
         run: npm ci
+        working-directory: .
 
       - name: Install backend dependencies (the E2E test runs the real backend)
         run: npm ci
         working-directory: ecommerce-backend
+
+      - name: Type check (frontend)
+        run: npm run typecheck
+
+      - name: Type check (shared schemas)
+        run: npm run typecheck -w shared
+        working-directory: .
 
       - name: Lint
         run: npm run lint
