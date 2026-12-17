@@ -18,6 +18,7 @@ _Last updated: 2026-12-14_
 
 - **Locally**, while working: `npm test` runs the Vitest tests; Playwright runs the E2E tests.
 - **GitHub Actions**, on every push and every pull request: type check (frontend and backend), lint, Vitest and Playwright all run. A PostgreSQL service container gives each run its own empty test database. A pull request is only merged when every check is green, so `main` always passes.
+- **Deploy:** after a merge to `main` passes, GitHub Actions deploys it (React build to S3, API to Elastic Beanstalk), logging in to AWS with OIDC ([ADR-001](adr/001-hosting-on-aws.md)). A failed check means no deploy.
 
 ## Existing tests (v1)
 
@@ -373,9 +374,14 @@ TypeScript only checks code, not the data the server really sends. This check ca
 
 **On the deployed site:**
 
-- [ ] `http://` requests redirect to `https://` (NFR-5).
+- [ ] `http://` requests redirect to `https://` (NFR-5), and CloudFront reaches the server over HTTPS too (the Elastic Beanstalk origin uses HTTPS, not HTTP).
+- [ ] The Let's Encrypt certificate on the server renews: a renewal dry run succeeds.
+- [ ] The server can't be reached directly: a request to the Elastic Beanstalk address (not through CloudFront) is refused, and RDS refuses connections from anywhere but the server.
+- [ ] The login lock sees real IPs (NFR-3): for a test login, the IP Express logs is my own IP, not CloudFront's (`trust proxy` is 2, see 01 §7).
+- [ ] No secrets in the repo or the deployed files: the database password and session secret come from Parameter Store.
 - [ ] The homepage, checkout and Orders page load in under 2 seconds (NFR-9), measured with Lighthouse.
-- [ ] Daily database backups are turned on, and one backup has been restored to check it works (NFR-12). Ongoing 99% uptime is monitored in v3.
+- [ ] RDS automated daily backups are turned on, and one has been restored to a new instance to check it works (NFR-12). Ongoing 99% uptime is monitored in v3.
+- [ ] Billing alarms at $10 and $25 exist, and the CloudWatch alarms (health check, 5xx errors, CPU) exist and have each been seen to fire once.
 
 **Bugs:**
 
