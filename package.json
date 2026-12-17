@@ -1,0 +1,9 @@
+{
+  "name": "ecommerce",
+  "private": true,
+  "description": "npm workspace root: one install for the frontend and the shared Zod schemas (06-typescript-migration.md). The backend joins when it moves to pg.",
+  "workspaces": [
+    "ecommerce-project",
+    "shared"
+  ]
+}
