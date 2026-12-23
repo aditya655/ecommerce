@@ -28,14 +28,14 @@ erDiagram
         text      phone
         boolean   email_verified
         text      theme
-        timestamp created_at
+        timestamptz created_at
     }
 
     LOGIN_LOCKOUTS {
         text      ip_address PK
         int       failed_count
-        timestamp first_failed_at
-        timestamp locked_until
+        timestamptz first_failed_at
+        timestamptz locked_until
     }
 
     PRODUCTS {
@@ -45,6 +45,7 @@ erDiagram
         numeric   rating_stars
         int       rating_count
         int       price_cents
+        text[]    keywords
     }
 
     DELIVERY_OPTIONS {
@@ -64,7 +65,7 @@ erDiagram
     ORDERS {
         uuid      id PK
         int       user_id FK
-        timestamp placed_at
+        timestamptz placed_at
         int       total_cents
         text      ship_full_name
         text      ship_line1
@@ -103,8 +104,8 @@ erDiagram
         int       id PK
         int       user_id FK
         text      token_hash UK
-        timestamp created_at
-        timestamp expires_at
+        timestamptz created_at
+        timestamptz expires_at
     }
 
     AUTH_TOKENS {
@@ -113,9 +114,9 @@ erDiagram
         text      token_hash UK
         text      purpose
         text      new_email
-        timestamp expires_at
-        timestamp used_at
-        timestamp created_at
+        timestamptz expires_at
+        timestamptz used_at
+        timestamptz created_at
     }
 ```
 
@@ -137,7 +138,7 @@ _One row = one shopper account_
 | phone          | text      | NULL allowed; E.164 format, e.g. +14255551234          |
 | email_verified | boolean   | NOT NULL, DEFAULT false                                |
 | theme          | text      | NOT NULL, DEFAULT 'light', one of: light, dark         |
-| created_at     | timestamp | NOT NULL, DEFAULT now()                                |
+| created_at     | timestamptz | NOT NULL, DEFAULT now()                                |
 
 ### products
 
@@ -151,6 +152,7 @@ _One row = one product for sale_
 | rating_stars | numeric(2,1) | NOT NULL, CHECK (0 to 5)          |
 | rating_count | integer      | NOT NULL, CHECK (>= 0)            |
 | price_cents  | integer      | NOT NULL, CHECK (> 0)             |
+| keywords     | text[]       | NOT NULL, DEFAULT '{}'            |
 
 ### delivery_options
 
@@ -183,7 +185,7 @@ _One row = one placed order_
 | ---------------- | --------- | -------------------------------------------------------- |
 | id               | uuid      | PRIMARY KEY (like v1's long order IDs)                   |
 | user_id          | integer   | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE      |
-| placed_at        | timestamp | NOT NULL, DEFAULT now()                                  |
+| placed_at        | timestamptz | NOT NULL, DEFAULT now()                                  |
 | total_cents      | integer   | NOT NULL, CHECK (>= 0)                                   |
 | ship_full_name   | text      | NOT NULL (copied from the address at checkout)           |
 | ship_line1       | text      | NOT NULL                                                 |
@@ -235,8 +237,8 @@ _One row = one logged-in device/browser_
 | id         | integer   | PRIMARY KEY (auto-generated)                                     |
 | user_id    | integer   | FOREIGN KEY → users.id, NOT NULL, ON DELETE CASCADE              |
 | token_hash | text      | NOT NULL, UNIQUE (hash of the cookie value; never the raw token) |
-| created_at | timestamp | NOT NULL, DEFAULT now()                                          |
-| expires_at | timestamp | NOT NULL                                                         |
+| created_at | timestamptz | NOT NULL, DEFAULT now()                                          |
+| expires_at | timestamptz | NOT NULL                                                         |
 
 ### auth_tokens
 
@@ -249,9 +251,9 @@ _One row = one emailed one-time link_
 | token_hash | text      | NOT NULL, UNIQUE                                             |
 | purpose    | text      | NOT NULL, one of: verify_email, reset_password, change_email |
 | new_email  | text      | NULL allowed; only used when purpose = change_email          |
-| expires_at | timestamp | NOT NULL                                                     |
-| used_at    | timestamp | NULL allowed; NULL = not used yet                            |
-| created_at | timestamp | NOT NULL, DEFAULT now()                                      |
+| expires_at | timestamptz | NOT NULL                                                     |
+| used_at    | timestamptz | NULL allowed; NULL = not used yet                            |
+| created_at | timestamptz | NOT NULL, DEFAULT now()                                      |
 
 ### login_lockouts
 
@@ -261,8 +263,8 @@ _One row = one IP address with recent failed logins (no link to `users`)_
 | --------------- | --------- | --------------------------------------------------------- |
 | ip_address      | text      | PRIMARY KEY (the IP that failed to log in)                |
 | failed_count    | integer   | NOT NULL, DEFAULT 0 (failed logins in the current window) |
-| first_failed_at | timestamp | NOT NULL; start of the current 15-minute window           |
-| locked_until    | timestamp | NULL allowed; NULL or past = not locked (NFR-3)           |
+| first_failed_at | timestamptz | NOT NULL; start of the current 15-minute window           |
+| locked_until    | timestamptz | NULL allowed; NULL or past = not locked (NFR-3)           |
 
 ## Decisions
 
@@ -284,3 +286,5 @@ One line each: the choice and why.
 - An account can't be deleted while any of its order items are still preparing or shipped, so nobody loses track of a package in transit.
 - Deleting an account deletes everything tied to it, including past orders (`ON DELETE CASCADE` on every `user_id`), for privacy: no personal data is kept after deletion.
 - What the API sends and accepts is described by Zod schemas in `shared/schemas/` (NFR-26), not by these tables directly. The API never sends some columns (`password_hash`, token hashes) and adds others (a cart item with its product), so a schema matches the API's shape, not a row. When a column the API uses is added or renamed here, its schema changes in the same PR, and SC-7 in 05-test-plan.md catches one that was missed.
+- `keywords` helps find products using the search bar. Best to leave empty than null since zod.optional() accepts a missing value but not null, so column should never give one
+- `timestamptz` stores an exact moment. Better than timestamp since PostgreSQL uses the timezone to convert to UTC when saving and then convert to the connection's time zone.
