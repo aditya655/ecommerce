@@ -10,6 +10,7 @@ const envSchema = z.object({
   // How many proxies sit in front of Express: 0 locally, 2 when deployed (CloudFront + nginx), see 01 §7.
   // Wrong values break the per-IP login lock (NFR-3).
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  DATABASE_URL: z.url(),
 });
 
 const parsed = envSchema.safeParse(process.env);
