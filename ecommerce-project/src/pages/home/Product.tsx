@@ -1,23 +1,16 @@
-// TODO (you): convert this file to Product.tsx (practice rep 1 of 3; 06-typescript-migration.md, Frontend checklist).
-// Product, CartItem and OrdersPage are left in JavaScript for practice; once all 3 are done, `allowJs` can come out of tsconfig.app.json.
-// Every other component is already converted, so use them as examples (ProductsGrid.tsx, CartItem.tsx).
-// What to work out yourself:
-//   1. Rename the file with `git mv` so git keeps its history.
-//   2. A props type for { product, loadCart }. Where do the Product and LoadCart types live?
-//   3. The event types for selectQuantity and the number box's onChange. Which HTML element fires each one?
-//   4. Parameter and return types for getQuantityOptions and isValidCustomQuantity.
-//   5. Replace MAX_QUANTITY with the one 'shared' exports, and type the POST body with the shared request type.
-//   6. Run `npm run typecheck`, `npm test` and `npm run test:e2e`; all three must pass. Then delete this comment.
+
 
 import axios from 'axios';
-import { useState } from 'react';
+import { useState, type ChangeEvent, type ReactElement } from 'react';
+import { MAX_QUANTITY, type AddToCartBody, type Product as ProductData } from 'shared';
+import type { LoadCart } from '../../types';
 import { formatMoney } from '../../util/money';
 
-const MAX_QUANTITY = 999;
+
 
 // Builds the dropdown options 1-10, plus a "10+" option that
 // switches to a number box for 11-999.
-function getQuantityOptions() {
+function getQuantityOptions():ReactElement[] {
   const options = [];
 
   for (let i = 1; i <= 10; i++) {
@@ -30,19 +23,24 @@ function getQuantityOptions() {
 
 const quantityOptions = getQuantityOptions();
 
-function isValidCustomQuantity(value) {
+function isValidCustomQuantity(value:number):boolean {
   return Number.isInteger(value) && value >= 11 && value <= MAX_QUANTITY;
 }
 
+type ProductProps = {
+  product:ProductData;
+  loadCart:LoadCart;
+};
+
 // Each product gets its own component so it can keep track of
 // its own selected quantity with useState.
-export function Product({ product, loadCart }) {
+export function Product({ product,loadCart }: ProductProps):ReactElement {
   const [quantity, setQuantity] = useState(1);
   // true = showing the number box instead of the dropdown.
   const [isCustomQuantity, setIsCustomQuantity] = useState(false);
   const [customQuantity, setCustomQuantity] = useState(11);
 
-  const selectQuantity = (event) => {
+  const selectQuantity = (event:ChangeEvent<HTMLSelectElement>) => {
     if (event.target.value === '10+') {
       setCustomQuantity(11);
       setIsCustomQuantity(true);
@@ -68,14 +66,21 @@ export function Product({ product, loadCart }) {
     }
 
     try {
-      await axios.post('/api/cart-items', {
+      const body: AddToCartBody = {
         productId: product.id,
         quantity: quantityToAdd,
-      });
+
+      };
+      await axios.post('/api/cart-items', body);
       await loadCart();
     } catch (error) {
       // e.g. the cart would go over 999 of this product.
-      alert(error.response?.data?.error ?? 'Could not add to cart.');
+      let message = 'Could not add to cart.';
+      if(axios.isAxiosError(error)){
+         message = error.response?.data?.error ?? message;
+      }
+      alert(message);
+       
     }
   };
 
