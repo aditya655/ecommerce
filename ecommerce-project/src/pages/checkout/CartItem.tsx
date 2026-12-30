@@ -14,9 +14,18 @@ import { useState } from 'react';
 import { formatMoney } from '../../util/money';
 import { DeliveryOptions } from './DeliveryOptions';
 
+import type { CartItemWithProduct, DeliveryOptionWithDate } from 'shared';
+import type {LoadCart} from '../../types';
+
+type CartItemProps = {
+  cartItem:CartItemWithProduct;
+  deliveryOptions:DeliveryOptionWithDate[];
+  loadCart:LoadCart;
+}
+
 // Each cart item gets its own component so it can keep track of
 // whether it is being edited and the quantity typed into its input box.
-export function CartItem({ cartItem, deliveryOptions, loadCart }) {
+export function CartItem({ cartItem, deliveryOptions, loadCart }: CartItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [newQuantity, setNewQuantity] = useState(cartItem.quantity);
 
@@ -49,11 +58,10 @@ export function CartItem({ cartItem, deliveryOptions, loadCart }) {
   return (
     <div className="cart-item-container">
       <div className="delivery-date">
-        Delivery date:{" "}
-        {dayjs(selectedDeliveryOption.estimatedDeliveryTimeMs).format(
-          "dddd, MMMM D",
-        )}
-      </div>
+  {selectedDeliveryOption
+    ? `Delivery date: ${dayjs(selectedDeliveryOption.estimatedDeliveryTimeMs).format('dddd, MMMM D')}`
+    : 'Please choose a delivery option'}
+</div>
 
       <div className="cart-item-details-grid">
         <img className="product-image" src={cartItem.product.image} />
