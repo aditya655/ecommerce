@@ -7,19 +7,27 @@
 //   4. Replace the axios call with getJson and the right schema from 'shared' (the URL asks for ?expand=products).
 //   5. Run `npm run typecheck`, `npm test` and `npm run test:e2e`; all three must pass. Then delete this comment.
 
-import axios from 'axios';
+import {getJson} from '../../util/api';
 import { useState, useEffect } from 'react';
 import { Header } from '../../components/Header';
 import { OrdersGrid } from './OrdersGrid';
 import './OrdersPage.css';
 
-export function OrdersPage({ cart, loadCart }) {
-  const [orders, setOrders] = useState([]);
+
+import {orderWithProductsListSchema, type CartItem, type OrderWithProducts} from 'shared';
+import type {LoadCart} from '../../types';
+
+type OrdersPageProps = {
+  cart:CartItem[];
+  loadCart:LoadCart;
+};
+
+export function OrdersPage({ cart, loadCart }: OrdersPageProps) {
+  const [orders, setOrders] = useState<OrderWithProducts[]>([]);
 
   useEffect(() => {
     const fetchOrdersData = async () => {
-      let response = await axios.get("/api/orders?expand=products");
-      setOrders(response.data);
+   setOrders(await getJson('/api/orders?expand=products', orderWithProductsListSchema));
     };
 
     fetchOrdersData();
